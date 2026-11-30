@@ -10,9 +10,8 @@ we deliberately do NOT mix "model geometry" with "data/validation" concerns.
 
 Usage:
     from configs import Config
-    cfg = Config()                  # smoke-test defaults
-    cfg.seq_len = 128               # override per experiment
-    model = Model(cfg)
+    from models.PatchTST import SharedDualHeadPatchTST
+    model = SharedDualHeadPatchTST(Config())
 """
 
 from dataclasses import dataclass, asdict
@@ -42,9 +41,8 @@ class Config:
     affine: bool = False     # RevIN learnable scale/shift (True adds 2 * enc_in params)
     output_attention: bool = False  # return encoder attention weights (for explainability)
 
-    # --- Channel / output ---------------------------------------------------------
-    enc_in: int = 7          # number of channels = the 7 L1/Infrastructure futures assets
-    n_classes: int = 2       # dual-head output dim: [P(long), P(short)] per asset
+    # --- Channels -----------------------------------------------------------------
+    enc_in: int = 1          # one univariate asset window per sample; the model variant defines its tasks
 
     def to_dict(self) -> dict:
         """serialisable snapshot, used for logging & experiment reproducibility."""
