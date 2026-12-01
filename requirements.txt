@@ -1,4 +1,10 @@
-# Quant PatchTST — project dependencies
+# Quant PatchTST — MODEL/TRAINING environment (PyTorch stack)
+# ============================================================
+# NOTE: this file is the model-training environment ONLY. The data_engine
+# (DIB construction + validation) environment is defined by requirements-dib.txt
+# and is intentionally separate: numpy 1.19.2 + numba 0.51.2 + llvmlite 0.34.0
+# (incompatible with numpy>=1.24 below). Do NOT install both stacks into one
+# environment. Run the DIB stage with /home/t9/anaconda3/bin/python.
 
 # --- Core deep learning ---
 torch>=2.1              # Dual-Head PatchTST + PCGrad (Linux pip wheel bundles CUDA)
