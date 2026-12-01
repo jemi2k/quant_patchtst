@@ -6,8 +6,6 @@ A Python framework for turning Binance USD-M futures aggregate trades into label
 
 ## How it works
 
-[![System architecture showing separate paths for close-only inputs and future trade labels, followed by purged splits, model training and out-of-sample scoring.](docs/assets/framework.svg)](docs/assets/framework.svg)
-
 - **Build bars.** Ingestion checks archive hashes and converts trades to Parquet. A Dollar Imbalance Bar (DIB) closes when cumulative signed dollar flow crosses a threshold, so trading activity determines the sampling rate. A separate replay verifies each bar's trade membership. [Ingestion](data_engine/ingest.py) · [Bar builder](data_engine/bars.py) · [Replay](data_engine/dib_replay.py)
 - **Build labels.** The triple-barrier labeler follows chronological trades from the next print after the decision. For each direction it checks whether price moves two volatility units in favor before one against, within eight completed DIBs. Each task gets its own label, end time and validity mask. Incomplete outcomes remain null. [Label implementation](data_engine/labels.py)
 - **Split and score.** Combinatorial purged cross-validation (CPCV) holds out two of eight UTC time groups at a time. It removes training events that overlap test events across assets and excludes windows containing protected test observations. The runner pools assets within one DIB configuration and assembles seven out-of-sample paths from 28 splits. [CPCV entry point](data_engine/cpcv.py)
@@ -16,7 +14,7 @@ A Python framework for turning Binance USD-M futures aggregate trades into label
 
 Run commands from the repository root. Use separate Linux environments for the PyTorch models and the legacy Numba data pipeline. These examples require a checkout containing the three classifiers in `models/PatchTST.py`, the `training/` package and the `data_engine/cpcv_*.py` helpers.
 
-**Model environment.** Start with CPython 3.10.20. The recorded environment includes PyTorch 2.7.1+cu118, NumPy 2.2.6 and PyArrow 25.0.1. The model example runs on CPU. [Dependency lock](requirements.lock)
+**Model environment.** All 420 experimental fits ran on a single **NVIDIA GeForce RTX 4090** using PyTorch 2.7.1+cu118 with CUDA 11.8. We recommend a CUDA GPU for model training. A CPU is sufficient for the small inference example and synthetic tests. The CUDA-specific test skips automatically on CPU. The recorded environment uses CPython 3.10.20, NumPy 2.2.6 and PyArrow 25.0.1. [Dependency lock](requirements.lock)
 
 ```bash
 python -m venv .venv-model
@@ -57,8 +55,6 @@ for classifier in (SharedDualHeadPatchTST, LongOnlyPatchTST, ShortOnlyPatchTST):
 
 `Config` sets the backbone geometry. RevIN normalizes each window. Patch embedding maps 11 overlapping 16-close patches, taken at stride 8, into tokens. The default Transformer has three layers, width 128, eight attention heads, feed-forward width 256 and dropout 0.1. During training, each head uses a masked loss with fold-local uniqueness weights and equal planned weight per asset. PCGrad projects conflicting task gradients on the shared backbone. [Configuration](configs.py) · [Models](models/PatchTST.py) · [Training step](train_step.py)
 
-[![Three PatchTST conditions with separate backbones. The shared model sends one representation to two heads and uses PCGrad during training.](docs/assets/patchtst.svg)](docs/assets/patchtst.svg)
-
 ### Run the synthetic tests
 
 ```bash
@@ -74,11 +70,31 @@ python -m unittest discover -s data_engine -p 'test_cpcv*.py'
 
 ## Data requirements
 
-The historical run processed 6.49 billion aggregate trades for ETHUSDT, SOLUSDT, AVAXUSDT, NEARUSDT, SUIUSDT, APTUSDT and LINKUSDT. Obtain the archive ZIPs and checksums from Binance. The historical Parquets, frozen manifests, checkpoints and predictions are local artifacts outside version control.
+The 469 canonical monthly Parquet files contain **6,492,296,423 aggregate-trade records** across ETHUSDT, SOLUSDT, AVAXUSDT, NEARUSDT, SUIUSDT, APTUSDT and LINKUSDT. Obtain the archive ZIPs and checksums from Binance. The historical Parquets, frozen manifests, checkpoints and predictions are local artifacts outside version control.
 
 - **Archive downloads** include monthly USD-M futures `aggTrades` files. [Binance Public Data](https://data.binance.vision/)
 - **Archive format and checksums** are documented by Binance. [Binance Public Data repository](https://github.com/binance/binance-public-data)
 - **Trade fields** include price, quantity, time, aggregate ID, underlying trade ID range and buyer-maker flag. [Official USD-M aggregate trades API](https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data#compressed-aggregate-trades-list)
+
+### Local storage footprint
+
+The **469 current monthly ZIPs** contain **88.380 GB (82.310 GiB)** of compressed data. The archive directory also retains 39 daily repair ZIPs, three trade-reference ZIPs and seven superseded ZIPs. The table gives allocated disk space as of 30 November 2026 (1 GB = 10⁹ bytes, 1 GiB = 2³⁰ bytes). The six qualification fits are counted once.
+
+| Stored artifacts | GB | GiB |
+|---|---:|---:|
+| All retained Binance archives (`data/raw/`) | 90.047 | 83.863 |
+| Canonical aggregate-trade Parquets (`data/parquet/`) | 55.992 | 52.147 |
+| 35 DIB datasets and generation metadata (`data/bars/`) | 0.078 | 0.073 |
+| 35 historical label datasets and audits (`data/labels/`) | 0.129 | 0.120 |
+| CPCV catalogs, manifests and reports (`data/cpcv/`) | 0.074 | 0.069 |
+| 420 final training checkpoints (`last.pt`) | 3.146 | 2.930 |
+| 420 fold prediction Parquets | 0.474 | 0.442 |
+| 35 reconstructed out-of-sample path Parquets | 0.385 | 0.358 |
+| Retained legacy Parquet directory (`data/parquet_old/`) | 53.670 | 49.984 |
+| Other files and directory overhead | 0.233 | 0.217 |
+| **Entire local checkout** | **204.228** | **190.202** |
+
+Excluding the archives and legacy Parquet directory, `data/` and `runs/` together occupy **60.505 GB (56.350 GiB)**.
 
 ## Historical pipeline
 
