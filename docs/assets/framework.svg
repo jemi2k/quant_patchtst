@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="386" viewBox="0 0 680 386" role="img" aria-labelledby="title description">
+  <title id="title">Futures modeling pipeline</title>
+  <desc id="description">Binance aggregate trades feed Dollar Imbalance Bar construction. DIB closes supply each asset's 96-step model window. Separately, DIB OHLC and chronological trades determine future Long and Short labels and event ends. CPCV assigns and purges folds. Fold models generate out-of-sample predictions for seven paths per configuration.</desc>
+  <rect width="680" height="386" fill="#fff"/>
+  <g aria-hidden="true">
+    <path d="M300 47 H376 m-6 -3.5 l6 3.5 -6 3.5" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M147 77 V119 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M532 77 V97 H259 V119 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M532 97 V119 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M171 205 V234 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M509 205 V234 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M171 293 V320 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M307 347 H370 m-6 -3.5 l6 3.5 -6 3.5" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="18" y="18" width="282" height="59" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="159" y="44">Binance aggTrades</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="159" y="66">USD-M futures · 7 assets</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="380" y="18" width="282" height="59" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="521" y="44">Dollar Imbalance Bars</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="521" y="66">Build and replay 5 configurations</text>
+  </g>
+  <g>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="18" y="123" width="307" height="82" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="171.5" y="149">Future labels</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="171.5" y="172">Chronological trades and DIB OHLC</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="171.5" y="193">Long/Short targets, masks and end times</text>
+    <rect fill="#edf5f7" stroke="#507b88" stroke-width="1.2" x="355" y="123" width="307" height="82" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="508.5" y="149">Model inputs</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="508.5" y="172">DIB close prices only</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="508.5" y="193">96 consecutive log-closes per asset</text>
+  </g>
+  <g>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="42" y="238" width="596" height="55" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="340" y="261">Purged CPCV split manifests</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="282">Protect test events and input windows across the pooled assets</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="18" y="324" width="289" height="53" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="162.5" y="346">Train fold models</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="162.5" y="367">One DIB configuration per fit</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="374" y="324" width="288" height="53" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="518" y="346">Score OOS predictions</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="518" y="367">Route test folds into seven paths</text>
+  </g>
+</svg>
