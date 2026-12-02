@@ -4,11 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quant-patchtst"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local inference on completed dollar imbalance bar windows"
 readme = "docs/INFERENCE.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "torch>=2.1", "safetensors>=0.5"]
+
+[project.optional-dependencies]
+train = ["pyarrow>=17", "aiohttp>=3.9"]
+
+[project.scripts]
+quant-patchtst = "quant_patchtst.training.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["quant_patchtst*"]

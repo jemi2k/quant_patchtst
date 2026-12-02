@@ -1,0 +1,6 @@
+include configs.py train_step.py
+recursive-include models *.py
+recursive-include layers *.py
+recursive-include training *.py
+recursive-include data_engine *.py
+include docs/INFERENCE.md
