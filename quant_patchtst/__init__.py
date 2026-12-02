@@ -1,0 +1,1 @@
+"""Multi-asset PatchTST inference."""
