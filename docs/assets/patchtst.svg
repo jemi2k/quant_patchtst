@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="420" viewBox="0 0 680 420" role="img" aria-labelledby="title description">
+  <title id="title">PatchTST model conditions</title>
+  <desc id="description">Each sample is a 96-close window for a single asset. RevIN normalizes the window. Eleven 16-observation patches with stride eight feed a model-specific embedding and three-layer Transformer encoder, followed by flattening. Each condition shares its parameters across samples. The dual-head condition has one backbone for both tasks and applies PCGrad to that backbone. The independent models each have their own backbone and single head.</desc>
+  <rect width="680" height="420" fill="#fff"/>
+  <g aria-hidden="true">
+    <path d="M340 71 V88 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M340 150 V174 H122 V193 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M340 150 V193 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M340 174 H558 V193 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M122 301 V316 H66 V329 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M122 316 H178 V329 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M340 301 V329 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M558 301 V329 m-3.5 -6 l3.5 6 3.5 -6" fill="none" stroke="#526778" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="94" y="12" width="492" height="59" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="340" y="37">Single-asset windows · [B, 96, 1]</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="59">Batch rows pool assets, each on its own DIB clock</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="94" y="92" width="492" height="58" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="340" y="116">Per-window RevIN → patch extraction</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="139">11 patches · length 16 · stride 8</text>
+  </g>
+  <g>
+    <rect fill="#edf5f7" stroke="#507b88" stroke-width="1.2" x="18" y="197" width="208" height="104" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="122" y="222">Shared dual-head</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="122" y="246">Patch embedding</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="122" y="267">3-layer Transformer</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="122" y="288">Flatten to 1,408</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="236" y="197" width="208" height="104" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="340" y="222">Independent Long</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="246">Own patch embedding</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="267">3-layer Transformer</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="288">Flatten to 1,408</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="454" y="197" width="208" height="104" rx="6"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="20" font-weight="bold" fill="#182c3b" x="558" y="222">Independent Short</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="558" y="246">Own patch embedding</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="558" y="267">3-layer Transformer</text>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="558" y="288">Flatten to 1,408</text>
+  </g>
+  <g>
+    <rect fill="#edf5f7" stroke="#507b88" stroke-width="1.2" x="18" y="333" width="96" height="34" rx="5"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="bold" fill="#182c3b" x="66" y="355">Long head</text>
+    <rect fill="#edf5f7" stroke="#507b88" stroke-width="1.2" x="130" y="333" width="96" height="34" rx="5"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="bold" fill="#182c3b" x="178" y="355">Short head</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="274" y="333" width="132" height="34" rx="5"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="bold" fill="#182c3b" x="340" y="355">Long head</text>
+    <rect fill="#f7f9fb" stroke="#8a9ca6" stroke-width="1.2" x="492" y="333" width="132" height="34" rx="5"/>
+    <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="bold" fill="#182c3b" x="558" y="355">Short head</text>
+  </g>
+  <text font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="16" font-weight="normal" fill="#344d5d" x="340" y="399">PCGrad projects conflicting task gradients on the shared backbone only.</text>
+</svg>
