@@ -18,3 +18,6 @@ quant-patchtst = "quant_patchtst.training.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["quant_patchtst*"]
+
+[tool.setuptools.package-data]
+"quant_patchtst.inference" = ["contract.json"]

@@ -1,0 +1,82 @@
+{
+  "architecture": {
+    "activation": "gelu",
+    "affine": false,
+    "d_ff": 256,
+    "d_model": 128,
+    "dropout": 0.1,
+    "e_layers": 3,
+    "enc_in": 1,
+    "n_heads": 8,
+    "output_attention": false,
+    "padding": 0,
+    "patch_len": 16,
+    "seq_len": 96,
+    "stride": 8
+  },
+  "dib_parameters": {
+    "dynema28k": {
+      "E_T_init": 20000.0,
+      "dynamic": true,
+      "id": "dynema28k",
+      "max_bar_size": 28000.0,
+      "min_bar_size": 0.0,
+      "name": "Dynamic EMA E_T, capped at 28,000"
+    },
+    "fixed10k": {
+      "E_T_init": 10000.0,
+      "dynamic": false,
+      "id": "fixed10k",
+      "max_bar_size": 10000.0,
+      "min_bar_size": 10000.0,
+      "name": "Fixed E_T = 10,000"
+    },
+    "fixed20k": {
+      "E_T_init": 20000.0,
+      "dynamic": false,
+      "id": "fixed20k",
+      "max_bar_size": 20000.0,
+      "min_bar_size": 20000.0,
+      "name": "Fixed E_T = 20,000"
+    },
+    "fixed28k": {
+      "E_T_init": 28000.0,
+      "dynamic": false,
+      "id": "fixed28k",
+      "max_bar_size": 28000.0,
+      "min_bar_size": 28000.0,
+      "name": "Fixed E_T = 28,000"
+    },
+    "fixed5k": {
+      "E_T_init": 5000.0,
+      "dynamic": false,
+      "id": "fixed5k",
+      "max_bar_size": 5000.0,
+      "min_bar_size": 5000.0,
+      "name": "Fixed E_T = 5,000"
+    }
+  },
+  "input_contract": {
+    "dtype": "float32",
+    "model_shape": [
+      "B",
+      96,
+      1
+    ],
+    "normalization": "in-model RevIN only",
+    "order": "oldest first; last close is the decision",
+    "sequence": "96 consecutive completed gap-clean DIBs from one asset and configuration",
+    "transform": "natural log of float64 positive close, then float32",
+    "version": 1
+  },
+  "output": "FP32 raw logits; separate float64 sigmoid scores, uncalibrated",
+  "targets": {
+    "entry": "first subsequent aggregate execution",
+    "expiry": "observed expiry is zero; censoring is not a negative",
+    "horizon": "8 subsequent completed DIBs",
+    "long": "target +2 sigma before stop -1 sigma",
+    "scale": "EW-RMS of last 64 DIB log returns; half-life 16",
+    "short": "target -2 sigma before stop +1 sigma",
+    "units": "log price around entry"
+  }
+}
