@@ -68,3 +68,7 @@ python -m tooling.qualify_inference --bundle /tmp/refit-inference-export --outpu
 The exporter accepts only checkpoint bytes matching the pinned Phase 4 seal. Qualification uses the original final checkpoints, pre-cutoff DIB closes and the recorded 28-window development probes for each fit. The test first reproduces each original FP32 logit digest on deterministic CUDA with TF32 disabled, then checks exported CUDA output bit-for-bit and exported CPU output numerically. CPU acceptance uses `abs(error) <= atol + rtol*abs(reference)`, with logit `atol=2e-4`, score `atol=5.1e-5`, and `rtol=2e-5`. The qualified device settings and original batch shape matter for exact hashes. The public API does not change the application's process-wide TF32 or determinism settings.
 
 The results and reusable numeric fixtures are in `qualification/inference-final-v1/`. Predictions from the one-time chronological holdout are not used for this verification.
+
+## Training and loading a custom bundle
+
+Use the optional training extra to build a bundle from your own instruments. A custom manifest lists exactly the models it contains. A caller can pin a separately obtained manifest digest with `ModelCatalog.open(path, expected_sha256=digest)`. Both bundle formats use the same prediction interface. The official release retains its built-in manifest pin. See [Custom-data training](CUSTOM_TRAINING.md) for the Parquet contract, installation and a runnable example.

@@ -20,6 +20,13 @@ def _hash(x):
     return isinstance(x, str) and re.fullmatch("[a-f0-9]{64}", x)
 
 
+def _identity(value):
+    data = (
+        json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n"
+    ).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
 def validate(manifest, configs, models):
     ref = contract()
     require(
@@ -132,8 +139,39 @@ def validate(manifest, configs, models):
             and isinstance(src["columns"], dict),
             "source",
         )
+        cols = src["columns"]
+        required_cols = {
+            "event_time_ms",
+            "event_order",
+            "aggressor",
+            "price",
+            "quantity",
+        }
+        require(
+            set(src)
+            == {
+                "provider",
+                "granularity",
+                "quote_currency",
+                "side_format",
+                "columns",
+                "instruments",
+            }
+            and required_cols <= set(cols) <= required_cols | {"instrument"}
+            and all(isinstance(v, str) and v for v in cols.values())
+            and len(set(cols.values())) == len(cols)
+            and isinstance(src["instruments"], list)
+            and src["instruments"],
+            "source schema",
+        )
         instruments = set()
         for asset in src["instruments"]:
+            require(
+                isinstance(asset, dict)
+                and set(asset)
+                == {"instrument", "sequence", "base_multiplier", "files"},
+                "source instrument fields",
+            )
             name = asset["instrument"]
             require(
                 isinstance(name, str) and name not in instruments, "source identity"
@@ -141,12 +179,13 @@ def validate(manifest, configs, models):
             instruments.add(name)
             require(
                 asset["sequence"] in ("contiguous", "monotone", "timestamp_tiebreak")
-                and isinstance(asset["base_multiplier"], (int, float))
+                and type(asset["base_multiplier"]) in (int, float)
                 and 0 < asset["base_multiplier"] < math.inf,
                 "source units/order",
             )
             require(
-                asset["files"]
+                isinstance(asset["files"], list)
+                and asset["files"]
                 and all(
                     _hash(f["sha256"])
                     and type(f["rows"]) is int
@@ -159,7 +198,23 @@ def validate(manifest, configs, models):
         require(set(assets) <= instruments, "roster absent from dataset")
         split = r["split"]
         require(
-            split["method"] == "chronological"
+            set(split)
+            == {
+                "method",
+                "validation_start_ms",
+                "train_union",
+                "validation_union",
+                "cutoff_censored",
+                "endpoint",
+            }
+            and set(split["cutoff_censored"]) == {"long", "short"}
+            and all(
+                type(x) is int and x >= 0 for x in split["cutoff_censored"].values()
+            )
+            and all(type(split[k]) is int for k in ("train_union", "validation_union"))
+            and split["endpoint"] == "strictly before cutoff per task"
+            and r["split_id"] == _identity([r["dataset_sha256"], cfg, split])
+            and split["method"] == "chronological"
             and type(split["validation_start_ms"]) is int
             and split["train_union"] > 0
             and split["validation_union"] > 0,
@@ -202,10 +257,4 @@ def validate(manifest, configs, models):
             "runtime/source",
         )
     unsigned = [{k: v for k, v in r.items() if k != "model_id"} for r in records]
-    payload = (
-        json.dumps(unsigned, sort_keys=True, indent=2, allow_nan=False) + "\n"
-    ).encode()
-    require(
-        "custom-" + hashlib.sha256(payload).hexdigest()[:24] == release,
-        "release content identity",
-    )
+    require("custom-" + _identity(unsigned)[:24] == release, "release content identity")

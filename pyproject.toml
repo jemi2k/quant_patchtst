@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "quant-patchtst"
 version = "0.2.0"
-description = "Local inference on completed dollar imbalance bar windows"
+description = "Trade-level futures data preparation, PatchTST training and local inference"
 readme = "docs/INFERENCE.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "torch>=2.1", "safetensors>=0.5"]
@@ -21,3 +21,8 @@ include = ["quant_patchtst*"]
 
 [tool.setuptools.package-data]
 "quant_patchtst.inference" = ["contract.json"]
+
+[tool.setuptools.data-files]
+"share/doc/quant-patchtst" = ["requirements-dib.txt"]
+"share/doc/quant-patchtst/docs" = ["docs/CUSTOM_TRAINING.md", "docs/INFERENCE.md"]
+"share/doc/quant-patchtst/examples/custom_training" = ["examples/custom_training/verify_workflow.py"]
