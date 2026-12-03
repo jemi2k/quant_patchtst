@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "Trade-level futures data preparation, PatchTST training and local inference"
 readme = "docs/INFERENCE.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "torch>=2.1", "safetensors>=0.5"]
+dependencies = ["numpy>=1.24", "torch>=2.1", "safetensors[torch]>=0.5"]
 
 [project.optional-dependencies]
 train = ["pyarrow>=17", "aiohttp>=3.9"]

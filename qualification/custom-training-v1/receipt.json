@@ -1,0 +1,280 @@
+{
+  "cpu": {
+    "export": {
+      "cpu_max_abs_logit_errors": {
+        "dynema28k/long": 0.0,
+        "fixed5k/long": 0.0,
+        "fixed5k/shared": 0.0,
+        "fixed5k/short": 0.0
+      },
+      "manifest_sha256": "2cbd00975275d9a43c0069de8ef3187b3d2df5f45a9fb5056f4200cba92eae79",
+      "status": "PASS"
+    },
+    "runs": [
+      {
+        "conditions": [
+          "shared",
+          "long",
+          "short"
+        ],
+        "config": "fixed5k",
+        "device": "cpu",
+        "epochs": 1,
+        "models": [
+          {
+            "condition": "shared",
+            "train_rows": 1216,
+            "updates": 5,
+            "validation_rows": 1182
+          },
+          {
+            "condition": "long",
+            "train_rows": 1216,
+            "updates": 5,
+            "validation_rows": 1181
+          },
+          {
+            "condition": "short",
+            "train_rows": 1214,
+            "updates": 5,
+            "validation_rows": 1181
+          }
+        ],
+        "runtime": {
+          "cuda": "11.8",
+          "device_name": "cpu",
+          "numpy": "2.2.6",
+          "pyarrow": "25.0.1",
+          "python": "3.10.20",
+          "threads": 1,
+          "torch": "2.7.1+cu118"
+        },
+        "split": {
+          "cutoff_censored": {
+            "long": 3,
+            "short": 5
+          },
+          "endpoint": "strictly before cutoff per task",
+          "method": "chronological",
+          "train_union": 1216,
+          "validation_start_ms": 1704068310000,
+          "validation_union": 1182
+        }
+      },
+      {
+        "conditions": [
+          "long"
+        ],
+        "config": "dynema28k",
+        "device": "cpu",
+        "epochs": 1,
+        "models": [
+          {
+            "condition": "long",
+            "train_rows": 3466,
+            "updates": 14,
+            "validation_rows": 3593
+          }
+        ],
+        "runtime": {
+          "cuda": "11.8",
+          "device_name": "cpu",
+          "numpy": "2.2.6",
+          "pyarrow": "25.0.1",
+          "python": "3.10.20",
+          "threads": 1,
+          "torch": "2.7.1+cu118"
+        },
+        "split": {
+          "cutoff_censored": {
+            "long": 10,
+            "short": 10
+          },
+          "endpoint": "strictly before cutoff per task",
+          "method": "chronological",
+          "train_union": 3469,
+          "validation_start_ms": 1704068310000,
+          "validation_union": 3593
+        }
+      }
+    ]
+  },
+  "cuda": {
+    "export": {
+      "cpu_max_abs_logit_errors": {
+        "fixed5k/shared": 5.960464477539062e-07
+      },
+      "manifest_sha256": "61b9305d888e289f7291df2b7ac808d3f4fde79c61e2bac8360cfb2b093c3896",
+      "status": "PASS"
+    },
+    "fp32": "CUDA TF32 disabled for both cuDNN and matmul; deterministic algorithms enabled. Same-device training checkpoint reload was bit-exact.",
+    "max_abs_errors_against_training_probe": {
+      "cpu": 5.960464477539062e-07,
+      "cuda": 8.499622344970703e-05
+    },
+    "run": {
+      "conditions": [
+        "shared"
+      ],
+      "config": "fixed5k",
+      "device": "cuda",
+      "epochs": 1,
+      "models": [
+        {
+          "condition": "shared",
+          "train_rows": 1216,
+          "updates": 5,
+          "validation_rows": 1182
+        }
+      ],
+      "runtime": {
+        "cuda": "11.8",
+        "device_name": "NVIDIA GeForce RTX 4090",
+        "numpy": "2.2.6",
+        "pyarrow": "25.0.1",
+        "python": "3.10.20",
+        "threads": 1,
+        "torch": "2.7.1+cu118"
+      },
+      "split": {
+        "cutoff_censored": {
+          "long": 3,
+          "short": 5
+        },
+        "endpoint": "strictly before cutoff per task",
+        "method": "chronological",
+        "train_union": 1216,
+        "validation_start_ms": 1704068310000,
+        "validation_union": 1182
+      }
+    }
+  },
+  "data": "Deterministic synthetic, two instruments, alternating side within pairs; no historical market data.",
+  "install": "Built a wheel from the source distribution; installed outside the checkout in a Python 3.10 venv. Only declared dependency distributions and their transitive dependencies were made available offline. DIB preparation invoked the isolated reference interpreter.",
+  "official": {
+    "manifest_sha256": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+    "max_abs_cuda_logit_error_against_development_fixtures": 0.0,
+    "models_with_matching_weight_hashes": 15
+  },
+  "package": "quant-patchtst",
+  "prepared": {
+    "dataset_sha256": "32d8a1f58ddeaed25ef14c3d36a322086a540115b31ecede930d1e6537a9ed84",
+    "rows": {
+      "DEMO_A": 24000,
+      "DEMO_B": 24000
+    },
+    "streams": [
+      {
+        "asset": "DEMO_A",
+        "bars": 1297,
+        "candidates": 1202,
+        "dib_config": "fixed5k",
+        "label_replay": "PASS",
+        "tail_trades": 1
+      },
+      {
+        "asset": "DEMO_A",
+        "bars": 6,
+        "candidates": 0,
+        "dib_config": "fixed10k",
+        "label_replay": "PASS",
+        "tail_trades": 3175
+      },
+      {
+        "asset": "DEMO_A",
+        "bars": 3,
+        "candidates": 0,
+        "dib_config": "fixed20k",
+        "label_replay": "PASS",
+        "tail_trades": 1161
+      },
+      {
+        "asset": "DEMO_A",
+        "bars": 2,
+        "candidates": 0,
+        "dib_config": "fixed28k",
+        "label_replay": "PASS",
+        "tail_trades": 3927
+      },
+      {
+        "asset": "DEMO_A",
+        "bars": 3974,
+        "candidates": 3879,
+        "dib_config": "dynema28k",
+        "label_replay": "PASS",
+        "tail_trades": 0
+      },
+      {
+        "asset": "DEMO_B",
+        "bars": 1297,
+        "candidates": 1202,
+        "dib_config": "fixed5k",
+        "label_replay": "PASS",
+        "tail_trades": 0
+      },
+      {
+        "asset": "DEMO_B",
+        "bars": 4,
+        "candidates": 0,
+        "dib_config": "fixed10k",
+        "label_replay": "PASS",
+        "tail_trades": 3609
+      },
+      {
+        "asset": "DEMO_B",
+        "bars": 2,
+        "candidates": 0,
+        "dib_config": "fixed20k",
+        "label_replay": "PASS",
+        "tail_trades": 3609
+      },
+      {
+        "asset": "DEMO_B",
+        "bars": 2,
+        "candidates": 0,
+        "dib_config": "fixed28k",
+        "label_replay": "PASS",
+        "tail_trades": 3609
+      },
+      {
+        "asset": "DEMO_B",
+        "bars": 3292,
+        "candidates": 3197,
+        "dib_config": "dynema28k",
+        "label_replay": "PASS",
+        "tail_trades": 0
+      }
+    ]
+  },
+  "regressions": {
+    "cuda_restart_subsequently_passed": true,
+    "custom": 13,
+    "dib": 53,
+    "historical_matrix_integration": "skipped to preserve sealed historical data",
+    "phase5": 9,
+    "research_discovered": 135,
+    "research_initial_skips": 2
+  },
+  "research_cpcv": {
+    "completed_folds": 28,
+    "condition": "long",
+    "config": "fixed5k",
+    "epochs": 1,
+    "path_rows": {
+      "P1": 2285,
+      "P2": 2285,
+      "P3": 2285,
+      "P4": 2285,
+      "P5": 2285,
+      "P6": 2285,
+      "P7": 2285
+    },
+    "synthetic_calendar": "20,000-trade warm-up compressed in calendar time; subsequent timestamps advance 100 ms per trade; cutoff 390 seconds after tape start."
+  },
+  "version": "0.2.0",
+  "wheel": {
+    "bytes": 118486,
+    "name": "quant_patchtst-0.2.0-py3-none-any.whl",
+    "sha256": "7220ea5a432a2682a112d5f9f8790a7b27f30b34ad3196f1484140f0af28a4f0"
+  }
+}
