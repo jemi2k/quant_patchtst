@@ -4,6 +4,7 @@ Only import paths change. The files listed below remain the sole maintained
 sources; the public trainer never imports a generic top-level 'models' package
 from an unrelated installation.
 """
+
 from pathlib import Path
 import re
 from setuptools import setup
@@ -30,8 +31,11 @@ class BuildResearch(build_py):
             output.parent.mkdir(exist_ok=True)
             (output.parent / "__init__.py").touch()
             source = rel.read_text(encoding="utf8")
-            source = re.sub(r"(?m)^(\s*from )(configs|train_step|models|layers|training|data_engine)(?=[. ])",
-                            r"\1quant_patchtst._research.\2", source)
+            source = re.sub(
+                r"(?m)^(\s*from )(configs|train_step|models|layers|training|data_engine)(?=[. ])",
+                r"\1quant_patchtst._research.\2",
+                source,
+            )
             output.write_text(source, encoding="utf8")
 
 

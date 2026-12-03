@@ -3,7 +3,6 @@
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from importlib.metadata import version
 import platform
 
 import numpy as np
@@ -14,12 +13,21 @@ import torch
 from safetensors.numpy import save_file
 from safetensors.torch import save_file as save_weights
 
-from .common import digest, identity, read, ref, write
+from .common import digest, identity, read, ref
 
 HEADS = ("long", "short")
 
 
 def boundary(value):
+    if (
+        not isinstance(value, (str, int))
+        or isinstance(value, bool)
+        or isinstance(value, int)
+        and value < 0
+    ):
+        raise ValueError(
+            "use a UTC millisecond boundary or a timezone-qualified timestamp"
+        )
     if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
         return value
     d = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -373,11 +381,16 @@ def _train(
             sorted(closes),
         )
         # Numeric parity reference on training windows, evaluated on CPU for portable export.
-        probe = trainset.inputs(
-            np.linspace(0, len(trainset) - 1, min(28, len(trainset)), dtype=int)
-        )
+        selected = []
+        for code in range(len(trainset.assets)):
+            rows = np.flatnonzero(trainset.codes == code)
+            selected.extend(
+                rows[np.linspace(0, len(rows) - 1, min(4, len(rows)), dtype=int)]
+            )
+        probe = trainset.inputs(np.asarray(selected))
+        device_probe = probe.to(dev)
         with torch.inference_mode():
-            training_logits = model(probe.to(dev)).cpu().numpy()
+            training_logits = model(device_probe).cpu().numpy()
         # Only the trusted local trainer handles its optimizer/RNG pickle. External
         # catalog consumers and the exporter read tensor-only files.
         checkpoint = torch.load(
@@ -385,11 +398,13 @@ def _train(
         )
         if checkpoint["epoch"] != epochs or checkpoint["spec"]["identity"] != fit_id:
             raise ValueError("final checkpoint does not match the retained epoch")
-        restored = eng.MODELS[cond](eng.Config()).float().eval()
+        restored = eng.MODELS[cond](eng.Config()).float().to(dev).eval()
         restored.load_state_dict(checkpoint["model"], strict=True)
+        if eng._tensor_digest(model) != eng._tensor_digest(restored):
+            raise ValueError("final checkpoint does not reproduce trained tensors")
         with torch.inference_mode():
             np.testing.assert_array_equal(
-                restored.to(dev)(probe.to(dev)).cpu().numpy(), training_logits
+                restored(device_probe).cpu().numpy(), training_logits
             )
             z = restored.cpu()(probe).numpy()
             np.testing.assert_allclose(z, training_logits, atol=2e-4, rtol=2e-5)

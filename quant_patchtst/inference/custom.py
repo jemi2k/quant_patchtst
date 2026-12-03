@@ -1,5 +1,6 @@
 """Version 2 local model manifests. No training stack or executable artifacts."""
 
+import hashlib
 import json
 import math
 import re
@@ -200,3 +201,11 @@ def validate(manifest, configs, models):
             and all(_hash(v) for v in r["code_sha256"].values()),
             "runtime/source",
         )
+    unsigned = [{k: v for k, v in r.items() if k != "model_id"} for r in records]
+    payload = (
+        json.dumps(unsigned, sort_keys=True, indent=2, allow_nan=False) + "\n"
+    ).encode()
+    require(
+        "custom-" + hashlib.sha256(payload).hexdigest()[:24] == release,
+        "release content identity",
+    )

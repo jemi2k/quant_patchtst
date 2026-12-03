@@ -1,4 +1,5 @@
 """Local receipts, atomic publication, and access to the shared research modules."""
+
 import hashlib
 import importlib
 import importlib.util
@@ -10,7 +11,11 @@ from tempfile import TemporaryDirectory
 
 
 def ref(name):
-    prefix = "quant_patchtst._research." if importlib.util.find_spec("quant_patchtst._research") else ""
+    prefix = (
+        "quant_patchtst._research."
+        if importlib.util.find_spec("quant_patchtst._research")
+        else ""
+    )
     return importlib.import_module(prefix + name)
 
 

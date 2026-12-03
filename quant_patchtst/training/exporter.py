@@ -14,6 +14,8 @@ from .common import digest, identity, read, stage, write
 
 def export(run, output, *, selectors=None):
     """Combine runs or select (dib_config, condition) pairs; refuse ambiguous selectors."""
+    if Path(output).resolve().name == "final-v1":
+        raise ValueError("final-v1 is reserved for the official release")
     roots = [Path(run)] if isinstance(run, (str, Path)) else list(map(Path, run))
     selected = None if selectors is None else set(map(tuple, selectors))
     with stage(output) as dst:
@@ -25,6 +27,8 @@ def export(run, output, *, selectors=None):
             receipt = read(root / "completion.json")
             if receipt["status"] != "PASS" or receipt["run_sha256"] != runsha:
                 raise ValueError("incomplete or changed run")
+            if [item["condition"] for item in receipt["models"]] != spec["conditions"]:
+                raise ValueError("completion roster differs from the run")
             cfg = spec["dib_config"]
             for fit in receipt["models"]:
                 cond = fit["condition"]
@@ -42,6 +46,8 @@ def export(run, output, *, selectors=None):
                     "last.pt",
                     "final.safetensors",
                     "probe.safetensors",
+                    "epochs.json",
+                    "initialization.json",
                     "metrics.json",
                     "validation.parquet",
                 ):
