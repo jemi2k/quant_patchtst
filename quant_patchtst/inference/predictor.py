@@ -30,6 +30,11 @@ class Predictor:
         self._lock = Lock()
 
     @property
+    def device(self):
+        """Execution device used for forward calls."""
+        return self._device
+
+    @property
     def metadata(self):
         return deepcopy(self._metadata)
 
