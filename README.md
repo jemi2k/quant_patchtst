@@ -35,23 +35,20 @@ The examples were checked in the project's existing environments. A clean instal
 
 ## Run a model
 
-This CPU example runs three randomly initialized classifiers on a synthetic batch. Each row represents one asset's own window of 96 log-closes. A batch can mix assets with different timestamps. All rows use the same model weights, and attention operates within each row.
+Install the local inference library with `python -m pip install .` (Python 3.10+). The [final-v1 bundle](pretrained/final-v1) contains the 15 trained models and its manifest. Keep that directory together; it is distributed separately from the Python wheel. No training data or GPU is required.
 
 ```python
-import torch
-from configs import Config
-from models.PatchTST import LongOnlyPatchTST, SharedDualHeadPatchTST, ShortOnlyPatchTST
+import numpy as np
+from quant_patchtst.inference import ModelCatalog
 
-windows = torch.randn(4, 96, 1)
-for classifier in (SharedDualHeadPatchTST, LongOnlyPatchTST, ShortOnlyPatchTST):
-    model = classifier(Config()).eval()
-    with torch.inference_mode():
-        logits = model(windows)
-    print(model.tasks, tuple(logits.shape))
-# ('long', 'short') (4, 2)
-# ('long',) (4, 1)
-# ('short',) (4, 1)
+catalog = ModelCatalog.open("./pretrained/final-v1")
+model = catalog.load(dib_config="fixed5k", condition="shared")  # CPU
+example_closes = np.linspace(2450.0, 2455.0, 96)  # synthetic API example
+prediction = model.predict_from_closes(closes=example_closes)
+print({head: values.item() for head, values in prediction.scores.items()})
 ```
+
+Use `predict(log_closes=...)` if the values are already natural logs. Supply one asset's ordered, completed DIB windows from the selected configuration. The scores are uncalibrated; Long and Short are separate events. See the [inference guide](docs/INFERENCE.md) for metadata validation, CUDA, release checks and developer tests.
 
 `Config` sets the backbone geometry. RevIN normalizes each window. Patch embedding maps 11 overlapping 16-close patches, taken at stride 8, into tokens. The default Transformer has three layers, width 128, eight attention heads, feed-forward width 256 and dropout 0.1. During training, each head uses a masked loss with fold-local uniqueness weights and equal planned weight per asset. PCGrad projects conflicting task gradients on the shared backbone. [Configuration](configs.py) · [Models](models/PatchTST.py) · [Training step](train_step.py)
 
