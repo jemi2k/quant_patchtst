@@ -251,7 +251,10 @@ class Service:
                     )
             book = self.feed.books.get(a)
             if book:
-                market.update(book.top())
+                top = book.top()
+                market.update(top)
+                if book.bridged and not top:
+                    market["book_state"] = "stale"
             m = self.feed.marks.get(a)
             if m and now() - m["received"] < 5000 and abs(now() - m["event"]) < 5000:
                 market.update({k: val for k, val in m.items() if k != "received"})

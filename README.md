@@ -4,6 +4,10 @@ A Python framework for turning Binance USD-M futures aggregate trades into label
 
 [Setup](#setup) · [Run a model](#run-a-model) · [Historical pipeline](#historical-pipeline) · [Benchmark](#benchmark)
 
+## Desktop workstation
+
+Use the Linux desktop to replay recorded trades, monitor live public USD-M feeds and score completed DIB windows with official or custom models. [Installation and first observation](docs/WORKSTATION.md)
+
 ## How it works
 
 - **Build bars.** Ingestion checks archive hashes and converts trades to Parquet. A Dollar Imbalance Bar (DIB) closes when cumulative signed dollar flow crosses a threshold, so trading activity determines the sampling rate. A separate replay verifies each bar's trade membership. [Ingestion](data_engine/ingest.py) · [Bar builder](data_engine/bars.py) · [Replay](data_engine/dib_replay.py)

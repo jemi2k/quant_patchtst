@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS stream(id TEXT PRIMARY KEY,asset TEXT, active INTEGER
  status TEXT,reason TEXT,done INTEGER DEFAULT 0, checkpoint_n INTEGER DEFAULT 0, checkpoint BLOB,
  checkpoint_hash TEXT,kernel TEXT,tail TEXT DEFAULT '{}');
 CREATE UNIQUE INDEX IF NOT EXISTS active_asset ON stream(asset) WHERE active=1;
-CREATE TABLE IF NOT EXISTS tape(stream TEXT,a INTEGER,t INTEGER,signature TEXT,raw_id INTEGER,origin TEXT,
+CREATE TABLE IF NOT EXISTS tape(stream TEXT,a INTEGER,t INTEGER,signature TEXT,raw_id INTEGER,origin TEXT,sha TEXT NOT NULL,
  PRIMARY KEY(stream,a)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS pending(stream TEXT,a INTEGER,signature TEXT,raw_id INTEGER,
  PRIMARY KEY(stream,a)) WITHOUT ROWID;
@@ -109,8 +109,8 @@ class Store:
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript(SCHEMA)
         if not self.db.execute("PRAGMA user_version").fetchone()[0]:
-            self.db.execute("PRAGMA user_version=1")
-        if self.db.execute("PRAGMA user_version").fetchone()[0] != 1:
+            self.db.execute("PRAGMA user_version=2")
+        if self.db.execute("PRAGMA user_version").fetchone()[0] != 2:
             raise ValueError("unsupported workstation database version")
 
     def setting(self, k, default=None):
@@ -178,8 +178,9 @@ class Store:
         self.new(asset)
 
     def append(self, sid, a, t, sig, raw, origin):
+        row = (sid, a, t, sig, raw, origin)
         self.db.execute(
-            "INSERT INTO tape VALUES(?,?,?,?,?,?)", (sid, a, t, sig, raw, origin)
+            "INSERT INTO tape VALUES(?,?,?,?,?,?,?)", (*row, digest(wire(row)))
         )
         self.db.execute(
             "UPDATE stream SET first=coalesce(first,?),last=? WHERE id=?", (a, a, sid)
@@ -195,7 +196,9 @@ class Store:
             old = self.db.execute(
                 "SELECT signature FROM tape WHERE stream=? AND a=?", (sid, a)
             ).fetchone()
-            if old and old[0] != sig:
+            if old is None:
+                self.pause(asset, "out-of-order execution before verified anchor", True)
+            elif old[0] != sig:
                 self.pause(asset, "conflicting duplicate aggregate trade", True)
             return
         if last is not None and a != last + 1:
@@ -261,18 +264,22 @@ class Store:
             self.append(sid, a, t, s, raw, "catch-up")
         self.db.execute("DELETE FROM pending WHERE stream=? AND a<=?", (sid, hi))
         # Live arrivals beyond the verified overlap may already be buffered.
-        for row in self.db.execute(
-            "SELECT * FROM pending WHERE stream=? ORDER BY a", (sid,)
-        ):
-            if row["a"] != hi + 1:
-                return
-            nt = json.loads(row["signature"])[0]
-            if nt < t:
-                self.pause(asset, "buffered time inversion", True)
-                return
-            hi, t = row["a"], nt
-            self.append(sid, hi, t, row["signature"], row["raw_id"], "catch-up")
-            self.db.execute("DELETE FROM pending WHERE stream=? AND a=?", (sid, hi))
+        while True:
+            buffered = self.db.execute(
+                "SELECT * FROM pending WHERE stream=? ORDER BY a LIMIT 512", (sid,)
+            ).fetchall()
+            if not buffered:
+                break
+            for row in buffered:
+                if row["a"] != hi + 1:
+                    return
+                nt = json.loads(row["signature"])[0]
+                if nt < t:
+                    self.pause(asset, "buffered time inversion", True)
+                    return
+                hi, t = row["a"], nt
+                self.append(sid, hi, t, row["signature"], row["raw_id"], "catch-up")
+                self.db.execute("DELETE FROM pending WHERE stream=? AND a=?", (sid, hi))
         self.db.execute(
             "UPDATE stream SET status='verified', reason='' WHERE id=?", (sid,)
         )

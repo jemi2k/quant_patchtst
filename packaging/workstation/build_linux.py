@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import sys
 from zipfile import ZipFile
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
@@ -45,6 +44,7 @@ def interpreter(prefix, dst, version):
             src = prefix / rel
             if (
                 "/site-packages/" in rel
+                or rel.endswith(".a")
                 or "__pycache__" in rel
                 or (dst / rel).exists()
                 or (dst / rel).is_symlink()
@@ -121,6 +121,14 @@ def installed_dependencies(site, cpu_wheel):
     return versions
 
 
+def sha256(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
 def build(a):
     out = a.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -159,10 +167,22 @@ def build(a):
                 raise ValueError("invalid official weights")
             shutil.copyfile(p, dest / p.name)
         ModelCatalog.open(dest)
+    native = out / "native"
+    native.mkdir()
+    shutil.copyfile(
+        a.xcb / "usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0",
+        native / "libxcb-cursor.so.0",
+    )
+    shutil.copy2(
+        a.xcb / "usr/share/doc/libxcb-cursor0/copyright",
+        native / "libxcb-cursor-copyright",
+    )
+    locks["xcb_cursor_sha256"] = sha256(native / "libxcb-cursor.so.0")
     launcher = out / "quant-workstation"
     launcher.write_text("""#!/bin/sh
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export LD_LIBRARY_PATH="$root/native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QUANT_PATCHTST_DIB_PYTHON="$root/dib/bin/python"
 export QUANT_PATCHTST_OFFICIAL_BUNDLE="$root/models/final-v1"
 export SSL_CERT_FILE="$root/runtime/lib/python3.10/site-packages/certifi/cacert.pem"
@@ -171,11 +191,7 @@ exec "$root/runtime/bin/python" -IB -m quant_patchtst.workstation.desktop "$@"
     launcher.chmod(0o755)
     shutil.copy2(Path(__file__).with_name("install.sh"), out / "install.sh")
     locks["wheels"] = {
-        p.name: hashlib.file_digest(f, "sha256").hexdigest()
-        if hasattr(hashlib, "file_digest")
-        else hashlib.sha256(f.read()).hexdigest()
-        for p in [a.wheel, a.torch, *a.legacy_wheels.glob("*.whl")]
-        for f in [p.open("rb")]
+        p.name: sha256(p) for p in [a.wheel, a.torch, *a.legacy_wheels.glob("*.whl")]
     }
     (out / "runtime-lock.json").write_text(
         json.dumps(locks, sort_keys=True, indent=2) + "\n"
@@ -190,6 +206,7 @@ if __name__ == "__main__":
         "legacy-wheels",
         "wheel",
         "torch",
+        "xcb",
         "output",
         "bundle",
     ):

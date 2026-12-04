@@ -57,6 +57,10 @@ class Processor:
 
     def restore(self, r):
         sid = r["id"]
+        if not 0 <= r["checkpoint_n"] <= r["done"] <= r["last"] - r[
+            "first"
+        ] + 1 or bool(r["checkpoint_n"]) != (r["checkpoint"] is not None):
+            raise ValueError("invalid durable DIB ordinal")
         states = {}
         if r["kernel"] and r["kernel"] != self.worker.info["kernel"]:
             raise ValueError("DIB kernel changed; existing generation cannot continue")
@@ -92,13 +96,15 @@ class Processor:
             rebuilding = start < r["done"]
             count = min(batch, remaining, r["done"] - start if rebuilding else batch)
             rows = db.execute(
-                "SELECT a,signature,origin FROM tape WHERE stream=? AND a>=? ORDER BY a LIMIT ?",
+                "SELECT stream,a,t,signature,raw_id,origin,sha FROM tape WHERE stream=? AND a>=? ORDER BY a LIMIT ?",
                 (sid, r["first"] + start, count),
             ).fetchall()
             if len(rows) != count or rows[-1]["a"] != r["first"] + start + count - 1:
                 raise ValueError("stored tape discontinuity")
             values = []
             for row in rows:
+                if digest(wire(tuple(row)[:-1])) != row["sha"]:
+                    raise ValueError("canonical trade checksum mismatch")
                 t, p, q, m, _, _ = json.loads(row["signature"])
                 values.append([p, q, m, t])
             end = start + count

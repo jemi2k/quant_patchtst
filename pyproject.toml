@@ -25,9 +25,9 @@ include = ["quant_patchtst*"]
 
 [tool.setuptools.package-data]
 "quant_patchtst.inference" = ["contract.json"]
-"quant_patchtst.workstation" = ["resources/*.gz"]
+"quant_patchtst.workstation" = ["resources/*.gz", "resources/*.parquet", "resources/*.json"]
 
 [tool.setuptools.data-files]
 "share/doc/quant-patchtst" = ["requirements-dib.txt"]
-"share/doc/quant-patchtst/docs" = ["docs/CUSTOM_TRAINING.md", "docs/INFERENCE.md", "docs/SIMULATION.md"]
+"share/doc/quant-patchtst/docs" = ["docs/CUSTOM_TRAINING.md", "docs/INFERENCE.md", "docs/SIMULATION.md", "docs/WORKSTATION.md"]
 "share/doc/quant-patchtst/examples/custom_training" = ["examples/custom_training/verify_workflow.py"]
