@@ -1,0 +1,169 @@
+{
+  "checks": {
+    "all_reported_journal_counts_verified": true,
+    "all_run_output_and_simulator_hashes_verified": true,
+    "cpu_cuda_custom_fill_journals_identical": true,
+    "cpu_cuda_custom_scores_max_abs_differences": {
+      "long": 2.058722534431512e-05,
+      "short": 6.523229685279075e-06
+    },
+    "portfolio_pnl_identities_verified": true,
+    "repeated_cpu_book_run_all_files_byte_identical": true
+  },
+  "inputs": {
+    "capture_sha256": "03903e7b39430c997333b697d18b9adb1789bc1def823b51d5330418d0ad8030",
+    "config_sha256": {
+      "book": "e93089e1fd9b1d2da3d482fb28922ff0f8296640db5d8c6f7ff7d5c817d0525b",
+      "trade_only": "d9b8dc898f6dbc4295bd4b42af9ddb075cfa95f29157a62438716ed60ce546d7"
+    },
+    "instruments": [
+      "DEMO_A",
+      "DEMO_B"
+    ],
+    "model_configuration": "fixed5k/shared",
+    "prepared_dataset_sha256": "13a62cbf3f45cb3ff52ca33afbba9ce5870807245d438c0d4980a95f0ee77c70",
+    "source": "Deterministic Phase 6 synthetic trades and completed DIBs with synthetic sequenced market depth, quotes, funding and marks. Explicit example thresholds trigger both heads and resolve to long."
+  },
+  "install": "Wheel installed in a venv outside the repository with existing host dependency packages exposed. Demo DIB preparation invoked the qualified isolated worker.",
+  "original_source_only_check": {
+    "configuration": "fixed5k",
+    "instrument": "ETHUSDT",
+    "month": "2020-01",
+    "result": "1660215 pre-holdout executions 335 reconciled DIB closes 0 gap flags 5 source checksums",
+    "strategy_evaluated": false
+  },
+  "purpose": "Installed simulator qualification on two synthetic linear futures instruments. Counts demonstrate software behavior. No historical strategy performance was evaluated.",
+  "release_integrity": {
+    "official_manifest_sha256": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+    "official_model_weight_hashes_verified": 15,
+    "synthetic_custom_manifest_sha256": "f91d8dcd96fda24d6e3f6fc66ce7bdb2eb31910f8f2261243d8db1853513e511"
+  },
+  "runs": {
+    "book-custom": {
+      "completed_round_trips": 3,
+      "device": "cpu",
+      "execution_mode": "book",
+      "fills": 11,
+      "funding_entries": 4,
+      "manifest_sha256": "ecdb69de026ec129e2fcbdf4614bc319cef798c3f4a31364b46bdb906c053a1a",
+      "model_id": "custom-8c10ac7191cdf33f4f284f1a/fixed5k/shared",
+      "orders": 43,
+      "signals": 257
+    },
+    "book-custom-cuda": {
+      "completed_round_trips": 3,
+      "device": "cuda",
+      "execution_mode": "book",
+      "fills": 11,
+      "funding_entries": 4,
+      "manifest_sha256": "e54f1f5d783aa1a05df4bc30429cec87826d9a26b730a21817f79f3e2541b9d1",
+      "model_id": "custom-8c10ac7191cdf33f4f284f1a/fixed5k/shared",
+      "orders": 43,
+      "signals": 257
+    },
+    "book-official": {
+      "completed_round_trips": 3,
+      "device": "cpu",
+      "execution_mode": "book",
+      "fills": 11,
+      "funding_entries": 4,
+      "manifest_sha256": "4ab875915292367423a516393e0c2767be8edd0025e420375d99963332e160b1",
+      "model_id": "final-v1/fixed5k/shared",
+      "orders": 43,
+      "signals": 257
+    },
+    "book-repeat": {
+      "completed_round_trips": 3,
+      "device": "cpu",
+      "execution_mode": "book",
+      "fills": 11,
+      "funding_entries": 4,
+      "manifest_sha256": "4ab875915292367423a516393e0c2767be8edd0025e420375d99963332e160b1",
+      "model_id": "final-v1/fixed5k/shared",
+      "orders": 43,
+      "signals": 257
+    },
+    "trade_only-custom": {
+      "completed_round_trips": 16,
+      "device": "cpu",
+      "execution_mode": "trade_only",
+      "fills": 188,
+      "funding_entries": 4,
+      "manifest_sha256": "68a103e6f336b1e1d737ed70c50a2d4cc9c8199f4078212bcd4600bb019d20a8",
+      "model_id": "custom-8c10ac7191cdf33f4f284f1a/fixed5k/shared",
+      "orders": 190,
+      "signals": 257
+    },
+    "trade_only-official": {
+      "completed_round_trips": 16,
+      "device": "cpu",
+      "execution_mode": "trade_only",
+      "fills": 188,
+      "funding_entries": 4,
+      "manifest_sha256": "1c6b5a79728d38701951325569ee3ef6ac785389f6849beadba5c4d5e1877724",
+      "model_id": "final-v1/fixed5k/shared",
+      "orders": 190,
+      "signals": 257
+    }
+  },
+  "runtime": {
+    "cpu": {
+      "cublas_workspace": null,
+      "cuda": "11.8",
+      "cuda_matmul_tf32": false,
+      "cudnn_benchmark": false,
+      "cudnn_deterministic": false,
+      "cudnn_tf32": true,
+      "cudnn_version": 90100,
+      "deterministic": false,
+      "device": "cpu",
+      "device_name": "x86_64",
+      "interop_threads": 24,
+      "matmul": "highest",
+      "numpy": "2.2.6",
+      "python": "3.10.20",
+      "system": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+      "threads": 1,
+      "torch": "2.7.1+cu118"
+    },
+    "cuda": {
+      "cublas_workspace": null,
+      "cuda": "11.8",
+      "cuda_matmul_tf32": false,
+      "cudnn_benchmark": false,
+      "cudnn_deterministic": false,
+      "cudnn_tf32": true,
+      "cudnn_version": 90100,
+      "deterministic": false,
+      "device": "cuda",
+      "device_name": "NVIDIA GeForce RTX 4090",
+      "interop_threads": 24,
+      "matmul": "highest",
+      "numpy": "2.2.6",
+      "python": "3.10.20",
+      "system": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+      "threads": 24,
+      "torch": "2.7.1+cu118"
+    }
+  },
+  "source_commit": "1e195767c05dbb0cf863d7c65c2a2efd8f128cf6",
+  "synthetic_run_archives_sha256": {
+    "book-official-synthetic.zip": "2375bd9c486821e34a48a00f4293e25445eec9711bad133d640ed8915acd8928",
+    "trade_only-custom-synthetic.zip": "7b182203ecef1e7fa4f04d1cc59d53b5e8bdb0e022dd95fd551ed70ce03a680f"
+  },
+  "tests": {
+    "by_module": {
+      "test_custom_training": 13,
+      "test_inference": 9,
+      "test_simulation": 20
+    },
+    "command": "python -B -m unittest discover -s tests -v (OMP_NUM_THREADS=1; QUANT_PATCHTST_DIB_PYTHON set)",
+    "passed": 42,
+    "skipped": 0
+  },
+  "wheel": {
+    "bytes": 149858,
+    "file": "quant_patchtst-0.3.0-py3-none-any.whl",
+    "sha256": "a82538e6cb1fdd304f8a9a3de5f1aa3755f99c835b117711da3ebffccc9f13f6"
+  }
+}
