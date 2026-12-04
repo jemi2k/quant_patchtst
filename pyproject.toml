@@ -4,17 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quant-patchtst"
-version = "0.3.0"
+version = "0.4.0"
 description = "Trade-level futures data preparation, PatchTST training, inference and historical execution simulation"
 readme = "docs/INFERENCE.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "torch>=2.1", "safetensors[torch]>=0.5"]
 
 [project.optional-dependencies]
+desktop = ["PySide6-Essentials>=6.8,<6.9", "aiohttp>=3.9", "pyarrow>=17"]
 simulation = ["pyarrow>=17", "aiohttp>=3.9"]
 train = ["pyarrow>=17", "aiohttp>=3.9"]
 
 [project.scripts]
+quant-patchtst-desktop = "quant_patchtst.workstation.desktop:main"
 quant-patchtst-sim = "quant_patchtst.simulation.cli:main"
 quant-patchtst = "quant_patchtst.training.cli:main"
 
@@ -23,6 +25,7 @@ include = ["quant_patchtst*"]
 
 [tool.setuptools.package-data]
 "quant_patchtst.inference" = ["contract.json"]
+"quant_patchtst.workstation" = ["resources/*.gz"]
 
 [tool.setuptools.data-files]
 "share/doc/quant-patchtst" = ["requirements-dib.txt"]
