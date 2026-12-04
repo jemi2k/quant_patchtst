@@ -30,6 +30,8 @@ class Results:
         self.previous = None
         self.peak = ZERO
         self.max_dd = ZERO
+        self.asset_peaks = Counter()
+        self.asset_drawdowns = Counter()
         self.breaches = 0
         self.exposed_gaps = Counter()
         self.order_states = Counter()
@@ -70,6 +72,17 @@ class Results:
         }
         current = (s, positions)
         if force or self.previous != current:
+            for a, v in p.positions.items():
+                net = (
+                    v.realized
+                    - v.fees
+                    + v.funding
+                    + (positions[a]["unrealized"] if v.qty else ZERO)
+                )
+                self.asset_peaks[a] = max(self.asset_peaks[a], net)
+                self.asset_drawdowns[a] = max(
+                    self.asset_drawdowns[a], self.asset_peaks[a] - net
+                )
             self.peak = max(self.peak, s["equity"])
             dd = (self.peak - s["equity"]) / self.peak
             self.max_dd = max(self.max_dd, dd)
@@ -101,12 +114,22 @@ class Results:
             ),
         )
 
+        self.manifest_sha256 = digest(self.root / "manifest.json")
+
     def save(self, path):
         if self.summary is None:
             raise ValueError("simulation incomplete")
         with stage(path) as tmp:
             for f in self.root.iterdir():
                 copyfile(f, tmp / f.name)
+            if digest(tmp / "manifest.json") != self.manifest_sha256:
+                raise ValueError("simulation manifest changed before publication")
+            expected = json.loads((tmp / "manifest.json").read_bytes())["outputs"]
+            actual = {
+                f.name: digest(f) for f in tmp.iterdir() if f.name != "manifest.json"
+            }
+            if expected != actual:
+                raise ValueError("simulation output checksum mismatch")
         return Path(path).resolve()
 
     def close(self):
@@ -155,6 +178,7 @@ def summarize(
             wins=p.wins,
             win_rate=p.wins / p.closed if p.closed else None,
             average_trade_return=p.returns / p.closed if p.closed else None,
+            maximum_drawdown_quote=journal.asset_drawdowns[a],
             source_gaps=gaps[a],
             gaps_while_exposed=journal.exposed_gaps[a],
         )
@@ -168,6 +192,10 @@ def summarize(
         "IOC taker only; no passive queue, liquidation fills or ADL",
         "terminal positions valued at the final available reference",
     ]
+    if cfg.execution_mode == "book":
+        limits.append(
+            "displayed liquidity is confirmed at sampled book events; intervening changes and queue priority are unknown"
+        )
     if cfg.execution_mode == "trade_only":
         limits.append(
             "approximate fill capacity and adverse price model on subsequent prints"

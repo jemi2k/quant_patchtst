@@ -5,3 +5,4 @@ recursive-include training *.py
 recursive-include data_engine *.py
 include docs/INFERENCE.md
 include docs/CUSTOM_TRAINING.md requirements-dib.txt examples/custom_training/verify_workflow.py
+include docs/SIMULATION.md

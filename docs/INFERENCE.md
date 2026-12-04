@@ -72,3 +72,5 @@ The results and reusable numeric fixtures are in `qualification/inference-final-
 ## Training and loading a custom bundle
 
 Use the optional training extra to build a bundle from your own instruments. A custom manifest lists exactly the models it contains. A caller can pin a separately obtained manifest digest with `ModelCatalog.open(path, expected_sha256=digest)`. Both bundle formats use the same prediction interface. The official release retains its built-in manifest pin. See [Custom-data training](CUSTOM_TRAINING.md) for the Parquet contract, installation and a runnable example.
+
+For historical order and portfolio replay, the [execution simulator](SIMULATION.md) consumes these named scores using an explicit strategy and market-data configuration.

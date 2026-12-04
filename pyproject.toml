@@ -4,16 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quant-patchtst"
-version = "0.2.0"
-description = "Trade-level futures data preparation, PatchTST training and local inference"
+version = "0.3.0"
+description = "Trade-level futures data preparation, PatchTST training, inference and historical execution simulation"
 readme = "docs/INFERENCE.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "torch>=2.1", "safetensors[torch]>=0.5"]
 
 [project.optional-dependencies]
+simulation = ["pyarrow>=17", "aiohttp>=3.9"]
 train = ["pyarrow>=17", "aiohttp>=3.9"]
 
 [project.scripts]
+quant-patchtst-sim = "quant_patchtst.simulation.cli:main"
 quant-patchtst = "quant_patchtst.training.cli:main"
 
 [tool.setuptools.packages.find]
@@ -24,5 +26,5 @@ include = ["quant_patchtst*"]
 
 [tool.setuptools.data-files]
 "share/doc/quant-patchtst" = ["requirements-dib.txt"]
-"share/doc/quant-patchtst/docs" = ["docs/CUSTOM_TRAINING.md", "docs/INFERENCE.md"]
+"share/doc/quant-patchtst/docs" = ["docs/CUSTOM_TRAINING.md", "docs/INFERENCE.md", "docs/SIMULATION.md"]
 "share/doc/quant-patchtst/examples/custom_training" = ["examples/custom_training/verify_workflow.py"]

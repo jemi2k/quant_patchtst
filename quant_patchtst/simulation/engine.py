@@ -48,7 +48,17 @@ class Backtester:
         hashes, events = self.market.open(cfg.contracts, meta["dib_config"])
         sim = _Replay(cfg, self.model, r)
         sim.record_equity(cfg.start_ms, None, True)
+        coverage = {
+            a: {"trade_at_or_before_start": False, "trade_at_or_after_last_ms": False}
+            for a in cfg.contracts
+        }
         for e in events:
+            if e["kind"] == "trade" and e["asset"] in coverage:
+                bounds_observed = coverage[e["asset"]]
+                if e["ts"] <= cfg.start_ms:
+                    bounds_observed["trade_at_or_before_start"] = True
+                if e["ts"] >= cfg.end_ms - 1:
+                    bounds_observed["trade_at_or_after_last_ms"] = True
             # Verify source order through EOF, including partition and tail accounting.
             # Only events inside the requested prefix reach financial state or strategy.
             if e["ts"] < cfg.end_ms:
@@ -111,6 +121,11 @@ class Backtester:
         summary["replay_starts_before_training_cutoff"] = (
             cfg.start_ms < training_end if training_end is not None else None
         )
+        summary["trade_tape_boundary_evidence"] = coverage
+        if not all(all(evidence.values()) for evidence in coverage.values()):
+            summary["limitations"].append(
+                "trade tape does not bracket both requested boundaries for every instrument"
+            )
         r.finish(summary, provenance)
         return r
 
