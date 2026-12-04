@@ -109,7 +109,7 @@ class MarketData:
 
         def verify(name, path, expected=None):
             value = digest(path)
-            if expected and value != expected:
+            if expected is not None and value != expected:
                 raise ValueError("market source checksum mismatch: " + name)
             hashes[name] = (path, value)
 
@@ -142,34 +142,38 @@ class MarketData:
                 verify(name, p, m["files"][name])
                 files.append(p)
             streams.append(ordered(prepared_tape(a, cfg, match[0], *files)))
-        if self.supplement:
-            verify("supplement", self.supplement)
+        return join_streams(hashes, streams, self.supplement)
 
-            def extra():
-                for r in ordered(json_events(self.supplement)):
-                    if r["kind"] == "trade":
-                        raise ValueError("supplement duplicates trade stream")
-                    yield r
 
-            streams.append(extra())
+def join_streams(hashes, streams, supplement):
+    if supplement:
+        hashes["supplement"] = (supplement, digest(supplement))
 
-        def tagged(it, source):
-            for r in it:
-                yield (r["ts"], source, r)
-
-        def merged():
-            prior = None
-            for ts, src, r in heapq.merge(
-                *(tagged(it, j) for j, it in enumerate(streams)), key=lambda x: x[:2]
-            ):
-                if prior and prior[0] == ts and prior[1] != src:
-                    raise ValueError(
-                        "same-ms cross-feed order unknown; supply a source-ordered unified tape"
-                    )
-                prior = (ts, src)
+        def extra():
+            for r in ordered(json_events(supplement)):
+                if r["kind"] == "trade":
+                    raise ValueError("supplement duplicates trade stream")
                 yield r
 
-        return hashes, merged()
+        streams.append(extra())
+
+    def tagged(it, source):
+        for r in it:
+            yield (r["ts"], source, r)
+
+    def merged():
+        prior = None
+        for ts, src, r in heapq.merge(
+            *(tagged(it, j) for j, it in enumerate(streams)), key=lambda x: x[:2]
+        ):
+            if prior and prior[0] == ts and prior[1] != src:
+                raise ValueError(
+                    "same-ms cross-feed order unknown; supply a source-ordered unified tape"
+                )
+            prior = (ts, src)
+            yield r
+
+    return hashes, merged()
 
 
 class Windows:

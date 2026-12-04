@@ -1,27 +1,28 @@
 """Linear, one-way contracts in one collateral currency; average-cost accounting."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from .config import ZERO
 
 
 @dataclass
 class Position:
-    qty: object = ZERO
-    average: object = ZERO
-    realized: object = ZERO
-    fees: object = ZERO
-    funding: object = ZERO
-    turnover: object = ZERO
-    spread: object = ZERO
-    slippage: object = ZERO
-    impact: object = ZERO
-    cycle_entry: object = ZERO
-    cycle_net: object = ZERO
+    qty: Decimal = ZERO
+    average: Decimal = ZERO
+    realized: Decimal = ZERO
+    fees: Decimal = ZERO
+    funding: Decimal = ZERO
+    turnover: Decimal = ZERO
+    spread: Decimal = ZERO
+    slippage: Decimal = ZERO
+    impact: Decimal = ZERO
+    cycle_entry: Decimal = ZERO
+    cycle_net: Decimal = ZERO
     cycle_start: int | None = None
     closed: int = 0
     wins: int = 0
-    returns: object = ZERO
+    returns: Decimal = ZERO
     fills: int = 0
 
     def unrealized(self, p, m):

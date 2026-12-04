@@ -1,6 +1,7 @@
 """IOC order lifetime, price formation, and sequenced displayed liquidity."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from .config import BPS, ZERO, integer, number, rounded
 
@@ -17,13 +18,15 @@ class Order:
     id: int
     asset: str
     side: int
-    quantity: object
-    remaining: object
+    quantity: Decimal
+    remaining: Decimal
     decision: int
     submission: int
     arrival: int
     expires: int
-    limit: object
+    limit: Decimal | None
+    arrival_depth: dict[Decimal, Decimal] | None = None
+    arrival_update_id: int | None = None
 
 
 class Orders:
@@ -49,6 +52,7 @@ class Orders:
                 decision_ms=o.decision,
                 submission_ms=o.submission,
                 arrival_ms=o.arrival,
+                arrival_update_id=o.arrival_update_id,
                 expiry_ms=o.expires,
                 limit=o.limit,
             ),
@@ -89,12 +93,12 @@ class Orders:
 
 @dataclass(frozen=True)
 class Take:
-    qty: object
-    price: object
-    reference: object
-    spread: object  # adverse quote/base components; multiply by filled base units
-    slippage: object
-    impact: object
+    qty: Decimal
+    price: Decimal
+    reference: Decimal
+    spread: Decimal  # adverse quote/base components; multiply by filled base units
+    slippage: Decimal
+    impact: Decimal
     basis: str
 
 
@@ -161,6 +165,22 @@ class Book:
         self.valid = True
         self.problem = None
 
+    def at_arrival(self, o):
+        # Bound confirmed execution to liquidity the IOC could already reach
+        # at arrival. A price improvement after arrival cannot turn a passive
+        # limit into a fill.
+        remaining = o.quantity
+        levels = {}
+        for offer in self.offers(o):
+            qty = min(remaining, offer.qty)
+            levels[offer.price] = qty
+            remaining -= qty
+            if not remaining:
+                break
+        o.arrival_depth = levels
+        o.arrival_update_id = self.last_seq
+        return bool(levels)
+
     def offers(self, o):
         buy = o.side == 1
         side = int(buy)
@@ -171,6 +191,8 @@ class Book:
             if o.limit is not None and o.side * (p - o.limit) > 0:
                 break
             qty = min(o.remaining, self.available[side][p])
+            if o.arrival_depth is not None:
+                qty = min(qty, o.arrival_depth.get(p, ZERO))
             if qty:
                 yield Take(
                     qty,

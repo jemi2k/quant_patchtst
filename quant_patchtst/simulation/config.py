@@ -93,8 +93,11 @@ class Threshold:
     reverse: bool
     order_type: str = "market"  # market or limit_ioc
     limit_offset_bps: Decimal = ZERO
+    max_holding_bars: int | None = None
 
     def __post_init__(self):
+        if self.max_holding_bars is not None:
+            integer(self.max_holding_bars, 1)
         decimals(self, "long_threshold short_threshold size limit_offset_bps")
         if (
             min(self.long_threshold, self.short_threshold) < 0
@@ -114,18 +117,22 @@ class Threshold:
         ):
             raise ValueError("invalid IOC policy")
 
-    def target(self, scores, current):
+    def target(self, scores, current, held_bars=0):
+        if (
+            self.max_holding_bars is not None
+            and current
+            and held_bars >= self.max_holding_bars
+        ):
+            return ZERO
         long = "long" in scores and number(scores["long"]) >= self.long_threshold
         short = "short" in scores and number(scores["short"]) >= self.short_threshold
-        action = (
-            self.conflict
-            if long and short
-            else "long"
-            if long
-            else "short"
-            if short
-            else self.neutral
-        )
+        action = self.neutral
+        if long and short:
+            action = self.conflict
+        elif long:
+            action = "long"
+        elif short:
+            action = "short"
         target = {
             "long": self.size,
             "short": -self.size,
@@ -155,8 +162,11 @@ class BacktestConfig:
     slippage_bps: Decimal
     impact_bps: Decimal
     trade_participation: Decimal
+    data_origin: str = "user_supplied"
 
     def __post_init__(self):
+        if self.data_origin not in ("synthetic", "historical", "user_supplied"):
+            raise ValueError("unknown market-data origin")
         roster = {
             k: (Contract(**v) if isinstance(v, dict) else v)
             for k, v in self.contracts.items()
