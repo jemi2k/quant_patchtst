@@ -48,3 +48,7 @@ Thumbs.db
 *.rej
 # Local Linux application release (bundled interpreters and CPU PyTorch)
 /dist/quant-workstation-*-linux-x86_64.tar.gz
+/dist/library-v*/
+/dist/workstation-v*/
+/build/
+/*.egg-info/
