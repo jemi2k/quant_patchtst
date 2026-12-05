@@ -1,0 +1,29 @@
+name: Publish reviewed Python library 0.3.0
+on:
+  push:
+    tags: ['library-v0.3.0']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed bytes and stage only library files
+        shell: bash
+        run: |
+          set -eu
+          mkdir release
+          cp dist/quant_patchtst-0.3.0-py3-none-any.whl dist/quant_patchtst-0.3.0.tar.gz release/
+          cp LICENSE docs/licenses/Time-Series-Library.txt docs/licenses/THIRD_PARTY.md release/
+          cd release
+          echo 'a82538e6cb1fdd304f8a9a3de5f1aa3755f99c835b117711da3ebffccc9f13f6  quant_patchtst-0.3.0-py3-none-any.whl' | sha256sum --check
+          echo '7f1af6bc01dd35e1b2a390dd4d93b7c9e367f221428e78a49f726e551d0e4dd2  quant_patchtst-0.3.0.tar.gz' | sha256sum --check
+          sha256sum * > SHA256SUMS
+      - name: Publish a new versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create library-v0.3.0 --verify-tag --title 'Quant PatchTST Python library 0.3.0' --notes-file RELEASE.md release/*
