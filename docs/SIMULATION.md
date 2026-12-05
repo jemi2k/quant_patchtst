@@ -4,13 +4,13 @@ Replay a local event tape or prepared DIB stream against a model loaded by `Mode
 
 ## Quick start
 
-Install the wheel or source with `python -m pip install '.[simulation]'` from the checkout. This includes the Parquet reader and the dependency of the original research content-hash verifier. Models are distributed separately. To generate the two-instrument synthetic example **from scratch**, install `.[train,simulation]` and select the [qualified DIB worker](CUSTOM_TRAINING.md). An existing Phase 6 synthetic prepared dataset can be reused with `example --prepared /path/to/prepared`. Running a simulation over prepared data or a captured tape requires no worker.
+For the downloaded library wheel, run `python -m pip install "./quant_patchtst-0.3.0-py3-none-any.whl[simulation]"`. Alternatively install from source with `python -m pip install '.[simulation]'` from the checkout. This includes the Parquet reader and the dependency of the original research content-hash verifier. Models are distributed separately. To generate the two-instrument synthetic example **from scratch**, install `.[train,simulation]` and select the [qualified DIB worker](CUSTOM_TRAINING.md). An existing Phase 6 synthetic prepared dataset can be reused with `example --prepared /path/to/prepared`. Running a simulation over prepared data or a captured tape requires no worker.
 
 ```sh
 export QUANT_PATCHTST_DIB_PYTHON=/path/to/dib-worker/bin/python
 export OMP_NUM_THREADS=1
 quant-patchtst-sim example --out demo
-quant-patchtst-sim run --bundle ./pretrained/final-v1 --dib-config fixed5k \
+quant-patchtst-sim run --bundle ./final-v1 --dib-config fixed5k \
   --condition shared --config demo/book.json --events demo/events.jsonl --out book-run
 quant-patchtst-sim run --bundle ./my-custom-bundle --dib-config fixed5k \
   --condition shared --config demo/trade_only.json --events demo/events.jsonl --out trade-run
