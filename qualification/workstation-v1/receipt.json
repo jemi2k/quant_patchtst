@@ -1,0 +1,58 @@
+{
+  "historical_parity": {
+    "archive_records": 248000,
+    "comparison": "All 13 builder fields and execution ordinals exactly equal. Independent replay plus per-configuration unfinished tails checked.",
+    "completed_bars": 116,
+    "configs": 5
+  },
+  "installed_launcher": {
+    "database_created": true,
+    "launcher": "quant-workstation",
+    "mapped_window": true,
+    "normal_close_exit": 0,
+    "platform": "xcb"
+  },
+  "official_weight_files_compared": 15,
+  "optional_cuda_max_abs_logit_difference": 5.960464477539062e-07,
+  "phase7_report_reader": {
+    "data_origin": "synthetic",
+    "equity_points": 17,
+    "execution_mode": "book",
+    "fills": 11,
+    "manifest_verified": true
+  },
+  "platform": "Linux x86-64",
+  "portable_runtime": "CPU",
+  "production_feed_qualified": false,
+  "qualification_files": {
+    "device-and-load.json": "283f3be7b3daa10d67c90c56ea7a4c594c07f52a9fee1f16c2993428dfff5883",
+    "public-feed.json": "4fba7e74413fe5c4b58197cbbea08fa6582c2249c49ec58d75f899925a83cbaf",
+    "restart-native.json": "424f69a183515175b21b7deefd03d1e8f2d05e55054336ed5e853bbc278e8f40",
+    "restart-offscreen.json": "19bbfe653c81b4cb3cda36142f057a43eabce9ecc22e78a97dc0900f58e2976a",
+    "runtime-lock.json": "76443034615112baf131c02dcaacbad35f5924a39d3c66dafe48d61acfdd3de4"
+  },
+  "qualified_model_manifest_sha256": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+  "regression": {
+    "by_module": {
+      "test_custom_training": 13,
+      "test_inference": 9,
+      "test_simulation": 20,
+      "test_workstation": 17,
+      "test_workstation_wire": 1
+    },
+    "duration_seconds": 25.45,
+    "passed": 60,
+    "skipped": 0,
+    "total": 60
+  },
+  "release": "0.4.0",
+  "release_archive": {
+    "archive_bytes": 627674567,
+    "archive_sha256": "1f64fabe8e5d3c58b334bbf44976d815baa6fd2be6f8507c505418c66d84f546",
+    "extra_files": [],
+    "matching_internal_symlinks": 189,
+    "matching_regular_files": 22377,
+    "uncompressed_file_bytes": 1734762051
+  },
+  "source_wheel_sha256": "650b12e81a5ed1a5199320e163597b3f5ec78d63ee7ef614e5bc88ad0b3beade"
+}

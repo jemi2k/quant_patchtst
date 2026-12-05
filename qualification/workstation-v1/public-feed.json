@@ -1,0 +1,53 @@
+{
+  "deadline_seconds": 45,
+  "error": "451, message='', url='https://fapi.binance.com/fapi/v1/exchangeInfo'",
+  "http_status": 451,
+  "instruments": {
+    "APTUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    },
+    "AVAXUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    },
+    "ETHUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    },
+    "LINKUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    },
+    "NEARUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    },
+    "SOLUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    },
+    "SUIUSDT": {
+      "l2_verified": false,
+      "mark_fresh": false,
+      "trade_continuity": "waiting",
+      "trade_fresh": false
+    }
+  },
+  "market": "Binance USD-M perpetuals",
+  "passed": false,
+  "raw_counts": {},
+  "started_utc": "2026-12-05T02:18:02.522216+00:00"
+}

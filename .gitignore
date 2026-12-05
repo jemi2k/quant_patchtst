@@ -46,3 +46,5 @@ Thumbs.db
 # Git
 *.orig
 *.rej
+# Local Linux application release (bundled interpreters and CPU PyTorch)
+/dist/quant-workstation-*-linux-x86_64.tar.gz

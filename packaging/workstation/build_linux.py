@@ -89,6 +89,7 @@ def installed_dependencies(site, cpu_wheel):
         "numpy",
         "aiohttp",
         "safetensors",
+        "packaging",  # imported by safetensors.torch at runtime
         "pyarrow",
         "PySide6-Essentials==6.8.3",
         "certifi",

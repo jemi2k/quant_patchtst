@@ -1,0 +1,88 @@
+{
+  "all_compared_fields_equal": true,
+  "compared_bar_rows": 116,
+  "compared_signal_rows": 2,
+  "continuous": {
+    "accepted": 248000,
+    "bars_per_config": {
+      "dynema28k": 5,
+      "fixed10k": 8,
+      "fixed20k": 4,
+      "fixed28k": 2,
+      "fixed5k": 97
+    },
+    "first_decision": {
+      "asset": "ETHUSDT",
+      "bundle_sha256": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+      "cfg": "fixed5k",
+      "decision_time": 1578351925927,
+      "idx": 95,
+      "last_agg_id": 1318912,
+      "logits": {
+        "long": -0.8713029026985168,
+        "short": -0.8731878399848938
+      },
+      "scores": {
+        "long": 0.29498326739237224,
+        "short": 0.2945914120381793
+      },
+      "weight_sha256": "89efd45955705e3f3235a413de2389ea5a446bf1ade7a6e141a2f7ddcf9edf87",
+      "window_sha256": "e455a60252a22daf0298a9a36ec13db948bb50efed4086b05b0b33edb8b74e11"
+    },
+    "fixed5k_bars": 97,
+    "midbar": null,
+    "predictions": 2
+  },
+  "elapsed_seconds": 51.51,
+  "frontend_interval_max_ms": 104.9,
+  "frontend_interval_p95_ms": 49.0,
+  "frontend_ticks": 1286,
+  "model_count": 15,
+  "pages": [
+    "Dashboard",
+    "Markets",
+    "DIB Monitor",
+    "Models",
+    "Signals",
+    "Monitoring",
+    "Research",
+    "Settings"
+  ],
+  "qt_platform": "xcb",
+  "recovered": {
+    "accepted": 248000,
+    "bars_per_config": {
+      "dynema28k": 5,
+      "fixed10k": 8,
+      "fixed20k": 4,
+      "fixed28k": 2,
+      "fixed5k": 97
+    },
+    "first_decision": {
+      "asset": "ETHUSDT",
+      "bundle_sha256": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+      "cfg": "fixed5k",
+      "decision_time": 1578351925927,
+      "idx": 95,
+      "last_agg_id": 1318912,
+      "logits": {
+        "long": -0.8713029026985168,
+        "short": -0.8731878399848938
+      },
+      "scores": {
+        "long": 0.29498326739237224,
+        "short": 0.2945914120381793
+      },
+      "weight_sha256": "89efd45955705e3f3235a413de2389ea5a446bf1ade7a6e141a2f7ddcf9edf87",
+      "window_sha256": "e455a60252a22daf0298a9a36ec13db948bb50efed4086b05b0b33edb8b74e11"
+    },
+    "fixed5k_bars": 97,
+    "midbar": {
+      "completed": 95,
+      "open_trades": 354,
+      "persisted_after_kill": 209920,
+      "trades": 209920
+    },
+    "predictions": 2
+  }
+}

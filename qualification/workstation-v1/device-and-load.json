@@ -1,0 +1,125 @@
+{
+  "accepted_trades": 168000,
+  "capture_and_dib_seconds": 23.42,
+  "cpu_comparison_atol": 0.0002,
+  "cpu_comparison_rtol": 2e-05,
+  "device": "cuda",
+  "hardware": "NVIDIA GeForce RTX 4090",
+  "models": [
+    {
+      "bundle": "official",
+      "config": "fixed5k",
+      "head": "shared",
+      "max_logit_delta": 2.384185791015625e-07,
+      "sha256": "89efd45955705e3f3235a413de2389ea5a446bf1ade7a6e141a2f7ddcf9edf87"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed5k",
+      "head": "long",
+      "max_logit_delta": 1.1920928955078125e-07,
+      "sha256": "d523dbc7d72be6015f0328618064943349baf5ca43b09a8e0a6521fe121bb5a5"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed5k",
+      "head": "short",
+      "max_logit_delta": 5.960464477539063e-08,
+      "sha256": "ebcaff286f65997184cafaa9c7594cc7194d33adb89f8621497285202122b052"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed10k",
+      "head": "shared",
+      "max_logit_delta": 3.5762786865234375e-07,
+      "sha256": "b3aaf0603d4dcd24a06f3348fd26a8e4289973ea42518a4ed8a4f3284729348d"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed10k",
+      "head": "long",
+      "max_logit_delta": 0.0,
+      "sha256": "490faecaecc819d0009777c4ab683a3860cbfe13fec48dfdddfd0fe31f90a6ff"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed10k",
+      "head": "short",
+      "max_logit_delta": 5.960464477539062e-07,
+      "sha256": "96497abfea2c31d4ac6d8da7c34971bb321fb4295529bb0c78976fe891ead876"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed20k",
+      "head": "shared",
+      "max_logit_delta": 1.1920928955078125e-07,
+      "sha256": "94b28db80e70382a3c1ddeb8ca593eab37affc995a5145aae6ab4c6537eaafe7"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed20k",
+      "head": "long",
+      "max_logit_delta": 0.0,
+      "sha256": "900b028dd2abca785042946c41803ab969cba4c75cf8c3b1df09066315edfb96"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed20k",
+      "head": "short",
+      "max_logit_delta": 2.384185791015625e-07,
+      "sha256": "9f9ce4c935847d87ac5d1d432348da4b3d8e060b4982cc6dcdc4a9329c14520a"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed28k",
+      "head": "shared",
+      "max_logit_delta": 2.384185791015625e-07,
+      "sha256": "db46d6eba06c3104a2a8f081b1239c3df5db7b11a915f4dc06c2eae170a83625"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed28k",
+      "head": "long",
+      "max_logit_delta": 1.1920928955078125e-07,
+      "sha256": "a6fde5fc80da548599e7502d6555fba3150fb943730796c8d017dba4907229bf"
+    },
+    {
+      "bundle": "official",
+      "config": "fixed28k",
+      "head": "short",
+      "max_logit_delta": 1.1920928955078125e-07,
+      "sha256": "d7b48bd3f1fdf1895af8abd5bd85c9051e4f0f5b7e2eec0d3849ac70ba2bd505"
+    },
+    {
+      "bundle": "official",
+      "config": "dynema28k",
+      "head": "shared",
+      "max_logit_delta": 1.1920928955078125e-07,
+      "sha256": "a5b28ba56951a58ff2c1d6d5023e9bea99de2d568cc31c01aa3ad114f9054c3b"
+    },
+    {
+      "bundle": "official",
+      "config": "dynema28k",
+      "head": "long",
+      "max_logit_delta": 2.384185791015625e-07,
+      "sha256": "335026b4b8e0071a1a6d39acd76b9e1f08e25746826103c77e8e333667e80460"
+    },
+    {
+      "bundle": "official",
+      "config": "dynema28k",
+      "head": "short",
+      "max_logit_delta": 2.384185791015625e-07,
+      "sha256": "48e39369e6dcd5997bd1b978ce949d58fa52c3d60ec18e76ca3fa1a2e0f21a2b"
+    },
+    {
+      "bundle": "custom",
+      "config": "fixed5k",
+      "head": "shared",
+      "max_logit_delta": 5.960464477539062e-07,
+      "sha256": "ae8442cce84a5fca8ea66804308e10d335b3fc77e9383b293546d973a520aa6b"
+    }
+  ],
+  "streams": 35,
+  "synthetic_instruments": 7,
+  "trade_events_per_second": 7173
+}
