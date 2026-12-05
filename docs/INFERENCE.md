@@ -4,25 +4,26 @@ Run a frozen final model on one asset’s latest 96 completed Dollar Imbalance B
 
 ## Install and select a model
 
-From the repository root, using Python 3.10 or later:
+For the reviewed library release, download the 0.3.0 wheel and model ZIP from the [GitHub release index](https://github.com/jemi2k/quant_patchtst/releases) when available and verify SHA256SUMS. From the download directory with Python 3.10 or later:
 
 ```sh
 python -m venv .venv
 # Activate this environment using your shell's activation command.
 # On Linux/macOS:
 . .venv/bin/activate
-python -m pip install .
+python -m pip install ./quant_patchtst-0.3.0-py3-none-any.whl
+python -m zipfile -e quant-patchtst-models-final-v1.zip .
 ```
 
 The library requires PyTorch, NumPy and safetensors. CPU is the default even on machines with a GPU. For optional CUDA inference, install a CUDA-enabled PyTorch build compatible with your driver in the same environment. The qualified reference environment used Python 3.10, NumPy 2.2.6, PyTorch 2.7.1+cu118 and an RTX 4090. Other environments may differ numerically.
 
-Copy the **whole** `pretrained/final-v1/` directory wherever the application stores local models. It is a separate bundle: installing the wheel does not install or download the weights. Its location is the only project data path the library needs.
+Extract the separately downloaded `quant-patchtst-models-final-v1.zip`. Its **whole** `final-v1/` directory belongs wherever the application stores local models. It is a separate bundle: installing the wheel does not install or download the weights. Its location is the only project data path the library needs.
 
 ```python
 import numpy as np
 from quant_patchtst.inference import ModelCatalog, WindowMetadata
 
-catalog = ModelCatalog.open("./pretrained/final-v1")
+catalog = ModelCatalog.open("./final-v1")
 print(catalog.list_models())  # (dib_config, condition) pairs
 info = catalog.describe(dib_config="fixed5k", condition="shared")  # no weights loaded
 model = catalog.load(dib_config="fixed5k", condition="shared", device="cpu")
