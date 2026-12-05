@@ -12,7 +12,7 @@ python3.10 -m venv .venv
 python -m pip install '.[train]'
 ```
 
-For a wheel, use `python -m pip install '/path/to/quant_patchtst-0.2.0-py3-none-any.whl[train]'`. The base install needs NumPy, PyTorch and the PyTorch dependencies of safetensors. The training extra adds PyArrow and aiohttp, an import dependency of the shared research data modules. For CUDA, install a CUDA-enabled PyTorch build appropriate for the host driver. Training defaults to CPU.
+For a wheel, use `python -m pip install '/path/to/quant_patchtst-0.3.0-py3-none-any.whl[train]'`. The base install needs NumPy, PyTorch and the PyTorch dependencies of safetensors. The training extra adds PyArrow and aiohttp, an import dependency of the shared research data modules. For CUDA, install a CUDA-enabled PyTorch build appropriate for the host driver. Training defaults to CPU.
 
 **Preparation requires a separate Python 3.8 DIB worker.** The parent invokes this interpreter on the DIB kernel source included in the installed package. The reference versions are Python 3.8.5, NumPy 1.19.2, Numba 0.51.2, llvmlite 0.34.0 and PyArrow 17.0.0. The existing worker checks the numerical package pins and compiles a JIT probe. This legacy environment was qualified empirically. Availability of compatible wheels depends on the platform. With a working Python 3.8.5 interpreter:
 
