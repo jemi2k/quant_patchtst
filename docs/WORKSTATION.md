@@ -44,3 +44,9 @@ QUANT_PATCHTST_DIB_PYTHON=/path/to/dib/bin/python python -m unittest discover -s
 The build script takes CPython 3.10 and qualified 3.8 conda prefixes, pinned legacy wheels, the official CPU PyTorch wheel, the project wheel, an extracted libxcb-cursor0 package and the verified official model bundle. See `packaging/workstation/build_linux.py --help` and the release's `runtime-lock.json`. This milestone supports local Linux observation and prediction. Live feed availability depends on the network and the exchange's jurisdiction policy.
 
 The connector follows Binance's [USD-M WebSocket routing](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect) and [local order-book synchronization](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/How-to-manage-a-local-order-book-correctly).
+
+## Windows 11 x64 release candidate
+
+The Windows CPU package uses PSF's x64 embeddable CPython 3.10.11 for the Qt application and 3.8.5 for the isolated numerical worker. It includes the model bundle and recording. The per-user installer places a versioned application under Local AppData and creates Start Menu and desktop shortcuts. The portable ZIP launches through `QuantWorkstation.exe` after extraction. Settings use the current user's Qt settings and recordings use the local application data directory. Choose a separate recording directory if desired. Quit the application before uninstalling through Windows Settings. The uninstaller removes its own installed files and leaves external recordings alone.
+
+The 0.4.1-rc1 candidate requires a native Windows 11 x64 clean-machine test. The Linux receipt applies to the prior Linux 0.4.0 build. Both desktop distributions use CPU inference. See the [independent checklist](INSTALLATION_TESTS.md) and [binary distribution notices](licenses/THIRD_PARTY.md).
