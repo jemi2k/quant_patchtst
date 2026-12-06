@@ -1,7 +1,7 @@
 """Run with the installed workstation interpreter from outside the source checkout.
 
 Uses a fresh state directory, the January 2020 recording and a real Qt/QProcess
-frontend. Stops one backend with SIGKILL while a DIB is open.
+frontend. Stops one backend with QProcess.kill() while a DIB is open.
 """
 
 import argparse
@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from PySide6.QtCore import QProcess, QTimer
+from PySide6.QtCore import QProcess, QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 from quant_patchtst.workstation import archive
 from quant_patchtst.workstation.desktop import PAGES, Workstation
@@ -184,4 +184,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="quant-desktop-qualification-") as d:
         root = Path(d)
         os.environ["XDG_CONFIG_HOME"] = str(root / "config")
+        if os.name == "nt":
+            QSettings.setDefaultFormat(QSettings.IniFormat)
+            QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(root / "config"))
         qualify(root, base / "models/final-v1", args.output)

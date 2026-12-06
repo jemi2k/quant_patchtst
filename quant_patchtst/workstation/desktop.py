@@ -128,7 +128,7 @@ class Table(QTableWidget):
 class Workstation(QMainWindow):
     def __init__(self, state, bundle, mode):
         super().__init__()
-        self.prefs = QSettings("QuantPatchTST", "Workstation")
+        self.prefs = QSettings(QSettings.defaultFormat(), QSettings.UserScope, "QuantPatchTST", "Workstation")
         self.root = Path(
             state
             or self.prefs.value("root")
@@ -369,7 +369,9 @@ class Workstation(QMainWindow):
         self.render({})
         self.status.setText("Starting local backend and DIB worker…")
         self.proc.start(
-            sys.executable,
+            str(Path(sys.executable).with_name("python.exe"))
+            if os.name == "nt"
+            else sys.executable,
             [
                 "-IB" if sys.flags.isolated else "-B",
                 "-m",

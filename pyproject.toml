@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quant-patchtst"
-version = "0.4.1rc1"
+version = "0.4.1rc2"
 description = "Trade-level futures data preparation, PatchTST training, inference and historical execution simulation"
 readme = "docs/INFERENCE.md"
 requires-python = ">=3.10"

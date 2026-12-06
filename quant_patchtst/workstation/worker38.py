@@ -62,16 +62,23 @@ class Stream:
             ) as f:
                 for i, initial in enumerate(self.s):
                     value = f[str(i)]
-                    if (
-                        value.shape != np.shape(initial)
-                        or value.dtype != np.asarray(initial).dtype
+                    if value.shape != np.shape(initial) or value.dtype != (
+                        np.dtype("int64")
+                        if isinstance(initial, int)
+                        else np.asarray(initial).dtype
                     ):
                         raise ValueError("incompatible DIB checkpoint")
                     self.s[i] = value if value.ndim else value.item()
 
     def snapshot(self):
         buf = io.BytesIO()
-        np.savez(buf, **{str(i): x for i, x in enumerate(self.s)})
+        np.savez(
+            buf,
+            **{
+                str(i): np.int64(x) if isinstance(x, int) else x
+                for i, x in enumerate(self.s)
+            },
+        )
         return base64.b64encode(buf.getvalue()).decode()
 
     def apply(self, inputs):

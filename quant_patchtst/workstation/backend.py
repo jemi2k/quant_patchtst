@@ -4,7 +4,6 @@ import argparse
 import asyncio
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-import fcntl
 import gzip
 from itertools import islice
 import json
@@ -56,13 +55,31 @@ def read_report(directory):
     return dict(summary=s, curve=curve, fills=fills)
 
 
+def writer_lock(path):
+    """Hold the advisory writer lock until the file handle or process closes."""
+    lock = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BaseException:
+        lock.close()
+        raise
+    return lock
+
+
 class Service:
     def __init__(self, root, mode):
         self.mode = mode
         self.root = Path(root).resolve() / mode
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self.lock = (self.root / "writer.lock").open("a")
-        fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.lock = writer_lock(self.root / "writer.lock")
         self.path = self.root / "workstation.sqlite3"
         self.s = Store(self.path)
         self.pool = ThreadPoolExecutor(1, thread_name_prefix="dib-inference")
@@ -375,22 +392,17 @@ async def serve(root, mode):
     try:
         await service.initialize()
         send(dict(type="ready", mode=mode, model=service.s.setting("model")))
-        reader = asyncio.StreamReader(limit=LIMIT)
-        transport, _ = await asyncio.get_running_loop().connect_read_pipe(
-            lambda: asyncio.StreamReaderProtocol(reader), sys.stdin.buffer
-        )
-        try:
-            while service.running:
-                line = await reader.readline()
-                if not line:
-                    break
-                m = decode(line)
-                try:
-                    send(dict(id=m["id"], result=await service.command(m)))
-                except Exception as exc:
-                    send(dict(id=m["id"], error=str(exc)))
-        finally:
-            transport.close()
+        # A QProcess on Windows supplies a synchronous anonymous stdin pipe.
+        # Bound each read and leave the event loop available for capture.
+        while service.running:
+            line = await asyncio.to_thread(sys.stdin.buffer.readline, LIMIT + 1)
+            if not line:
+                break
+            m = decode(line)
+            try:
+                send(dict(id=m["id"], result=await service.command(m)))
+            except Exception as exc:
+                send(dict(id=m["id"], error=str(exc)))
     finally:
         await service.close()
 

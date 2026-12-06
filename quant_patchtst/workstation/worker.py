@@ -10,16 +10,21 @@ from .protocol import LIMIT, decode, frame
 
 class Worker:
     def __init__(self, interpreter=None):
-        default = Path(sys.prefix).parent / "dib" / "bin" / "python"
+        default = (
+            Path(sys.prefix).parent
+            / "dib"
+            / ("python.exe" if os.name == "nt" else "bin/python")
+        )
         executable = interpreter or os.getenv("QUANT_PATCHTST_DIB_PYTHON") or default
         if not Path(executable).is_file():
             raise RuntimeError(
-                "Isolated DIB runtime missing. Install the Linux workstation bundle."
+                "Isolated DIB runtime missing. Install the standalone workstation bundle."
             )
         self.p = subprocess.Popen(
             [str(executable), "-IB", str(Path(__file__).with_name("worker38.py"))],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.serial = 0
         try:
