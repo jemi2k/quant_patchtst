@@ -1,0 +1,205 @@
+{
+  "utc": "2026-12-05T03:10:11.942508+00:00",
+  "responses": [
+    {
+      "url": "https://fapi.binance.com/fapi/v1/exchangeInfo",
+      "tls": {
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "DigiCert Inc"
+            ]
+          ],
+          [
+            [
+              "organizationalUnitName",
+              "www.digicert.com"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "GeoTrust TLS RSA CA G1"
+            ]
+          ]
+        ],
+        "subject": [
+          [
+            [
+              "countryName",
+              "KY"
+            ]
+          ],
+          [
+            [
+              "localityName",
+              "GEORGE TOWN"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Binance Holdings Limited"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "*.binance.com"
+            ]
+          ]
+        ],
+        "version": "TLSv1.3"
+      },
+      "status": 451,
+      "headers": {
+        "Server": "CloudFront",
+        "Date": "Sat, 05 Dec 2026 03:08:28 GMT",
+        "Content-Length": "224",
+        "Connection": "keep-alive",
+        "Content-Type": "application/json",
+        "X-Cache": "Error from cloudfront",
+        "Via": "1.1 820b14719bf91dbc846cab9728bc3fe6.cloudfront.net (CloudFront)",
+        "X-Amz-Cf-Pop": "JFK50-P4"
+      },
+      "response_body": "{\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you believe you received this message in error.\"\n}"
+    },
+    {
+      "url": "wss://fstream.binance.com/market/stream?streams=ethusdt@aggTrade",
+      "tls": {
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "DigiCert Inc"
+            ]
+          ],
+          [
+            [
+              "organizationalUnitName",
+              "www.digicert.com"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "GeoTrust TLS RSA CA G1"
+            ]
+          ]
+        ],
+        "subject": [
+          [
+            [
+              "countryName",
+              "KY"
+            ]
+          ],
+          [
+            [
+              "localityName",
+              "GEORGE TOWN"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Binance Holdings Limited"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "*.binance.com"
+            ]
+          ]
+        ],
+        "version": "TLSv1.3"
+      },
+      "status": 101,
+      "headers": {
+        "Date": "Sat, 05 Dec 2026 03:08:45 GMT",
+        "Connection": "upgrade",
+        "Upgrade": "websocket"
+      },
+      "upgrade_verified": true
+    },
+    {
+      "url": "wss://fstream.binance.com/public/stream?streams=ethusdt@depth@100ms",
+      "tls": {
+        "issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "DigiCert Inc"
+            ]
+          ],
+          [
+            [
+              "organizationalUnitName",
+              "www.digicert.com"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "GeoTrust TLS RSA CA G1"
+            ]
+          ]
+        ],
+        "subject": [
+          [
+            [
+              "countryName",
+              "KY"
+            ]
+          ],
+          [
+            [
+              "localityName",
+              "GEORGE TOWN"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Binance Holdings Limited"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "*.binance.com"
+            ]
+          ]
+        ],
+        "version": "TLSv1.3"
+      },
+      "status": 101,
+      "headers": {
+        "Date": "Sat, 05 Dec 2026 03:08:56 GMT",
+        "Connection": "upgrade",
+        "Upgrade": "websocket"
+      },
+      "upgrade_verified": true
+    }
+  ]
+}

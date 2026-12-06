@@ -22,6 +22,12 @@ For a wheel, use `python -m pip install '/path/to/quant_patchtst-0.3.0-py3-none-
 export QUANT_PATCHTST_DIB_PYTHON=/path/to/dib-worker/bin/python
 ```
 
+If you installed the stable Linux 0.4.0 workstation at its default location, you can reuse its qualified worker from the library environment:
+
+```sh
+export QUANT_PATCHTST_DIB_PYTHON="${XDG_DATA_HOME:-$HOME/.local/share}/quant-workstation-0.4.0/dib/bin/python"
+```
+
 The full research environment also lists pandas and aiohttp. Neither is imported by the isolated custom DIB worker. After preparation, training, export and inference can run without the worker. The external acceptance run used an installed wheel, existing numerical dependencies and the existing pinned worker. Installation on a freshly provisioned host is a separate portability check.
 
 ## Run the example

@@ -1,6 +1,6 @@
 # Independent installation checks
 
-Use a clean user account on a second machine. Record the OS, architecture, product version, asset digest and which checks you ran. The [release index](https://github.com/jemi2k/quant_patchtst/releases) is the download location once a release is published. A local candidate can be tested directly with a separately supplied checksum.
+Use a clean user account on a second machine. Record the OS, architecture, product version, asset digest and which checks you ran. The [release index](https://github.com/jemi2k/quant_patchtst/releases) lists the published versions by product. Use the checksum file from the same release as your download.
 
 ## A. Python library 0.3.0
 

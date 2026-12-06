@@ -1,0 +1,49 @@
+name: Windows workstation release smoke
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  installed-replay:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'workstation-v0.4.1-rc2'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and exercise both published Windows packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stem = 'quant-workstation-0.4.1-rc2-windows-x64'
+          $base = 'https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2'
+          $probe = (Resolve-Path 'packaging/workstation/qualify_windows.ps1').Path
+          $models = (Resolve-Path 'packaging/release/test_install.py').Path
+          Set-Location $env:RUNNER_TEMP
+          $exe = "$stem-setup.exe"
+          $zip = "$stem.zip"
+          foreach ($file in @($exe, $zip)) {
+              curl.exe -fLsS --retry 3 --output $file "$base/$file"
+              if ($LASTEXITCODE -ne 0) { throw "Download failed for $file" }
+          }
+          if ((Get-FileHash $zip).Hash -ne '093d93b75fd69442271169af8f199bcb982050f374237db7d6ab37e6a66c9355') { throw 'Portable digest mismatch' }
+          & $probe -Installer $exe -ExpectedSHA256 '5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174' -Receipt 'server-install.json' -HostedServerSmoke
+          tar.exe -xf $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Portable extraction failed' }
+          $root = (Resolve-Path $stem).Path
+          $env:QUANT_PATCHTST_DIB_PYTHON = "$root\dib\python.exe"
+          $env:OMP_NUM_THREADS = '1'
+          & "$root\runtime\python.exe" -IB $models "$root\models\final-v1" --output server-models.json
+          if ($LASTEXITCODE -ne 0) { throw 'Portable model test failed' }
+          & "$root\runtime\python.exe" -IB "$root\qualify_linux.py" --output server-portable.json
+          if ($LASTEXITCODE -ne 0) { throw 'Portable restart test failed' }
+      - name: Retain acceptance receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-server-2025-workstation-smoke
+          path: ${{ runner.temp }}/server-*.json
+          if-no-files-found: warn

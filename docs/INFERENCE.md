@@ -4,7 +4,7 @@ Run a frozen final model on one asset’s latest 96 completed Dollar Imbalance B
 
 ## Install and select a model
 
-For the reviewed library release, download the 0.3.0 wheel and model ZIP from the [GitHub release index](https://github.com/jemi2k/quant_patchtst/releases) when available and verify SHA256SUMS. From the download directory with Python 3.10 or later:
+For the reviewed library release, download the 0.3.0 wheel and model ZIP from the [GitHub release index](https://github.com/jemi2k/quant_patchtst/releases) and verify the accompanying `SHA256SUMS`. From the download directory with Python 3.10 or later:
 
 ```sh
 python -m venv .venv
@@ -40,7 +40,7 @@ result = model.predict(log_closes=logs, metadata=WindowMetadata(
 
 Choose exactly one of `fixed5k`, `fixed10k`, `fixed20k`, `fixed28k`, `dynema28k` and one of `shared`, `long`, `short`. To use CUDA, change only `device="cpu"` to `device="cuda"` (or `"cuda:0"`); requesting an unavailable GPU raises an error. No model is preferred or selected automatically. Inspect `model.metadata` for the architecture, source and export digests, training asset roster, task definitions and exclusive development cutoff.
 
-## Windows and results
+## Input windows and results
 
 - Pass a NumPy array or real numeric array-like with shape `[96]`, `[B,96]` or `[B,96,1]`. The 96 observations must be oldest first and come from one gap-clean completed stream. There is no padding, interpolation or sorting.
 - `predict_from_closes` requires **positive** closes, computes the natural logarithm in float64, then casts once to FP32. `predict` accepts **already logged** values and only casts. Log values may be negative or zero. Both methods leave normalization to the model's RevIN layer.
@@ -53,22 +53,7 @@ Choose exactly one of `fixed5k`, `fixed10k`, `fixed20k`, `fixed28k`, `dynema28k`
 
 The catalog pins the SHA-256 of the release manifest in the library and verifies the selected safetensors bytes before strict state loading. Exports include model parameters and buffers, including positional embeddings. No optimizer state, pickle, label files, CPCV dependencies or training code are needed to load them. The private model modules snapshot the frozen research architecture with package-relative imports. A new model release needs its own reviewed manifest and parity evidence.
 
-Developer checks, from the checkout:
-
-```sh
-python -m unittest discover -v -s tests -p test_inference.py
-```
-
-The suite includes CPU replay of all 15 exported models against saved numerical development fixtures. The original-checkpoint immutability check additionally needs the local research run. For release maintainers with the original research environment, these commands rebuild the bundles into **new** directories:
-
-```sh
-python -m tooling.export_inference --output /tmp/refit-inference-export
-python -m tooling.qualify_inference --bundle /tmp/refit-inference-export --output /tmp/refit-inference-qualification
-```
-
-The exporter accepts only checkpoint bytes matching the pinned Phase 4 seal. Qualification uses the original final checkpoints, pre-cutoff DIB closes and the recorded 28-window development probes for each fit. The test first reproduces each original FP32 logit digest on deterministic CUDA with TF32 disabled, then checks exported CUDA output bit-for-bit and exported CPU output numerically. CPU acceptance uses `abs(error) <= atol + rtol*abs(reference)`, with logit `atol=2e-4`, score `atol=5.1e-5`, and `rtol=2e-5`. The qualified device settings and original batch shape matter for exact hashes. The public API does not change the application's process-wide TF32 or determinism settings.
-
-The results and reusable numeric fixtures are in `qualification/inference-final-v1/`. Predictions from the one-time chronological holdout are not used for this verification.
+To test an installation independently, run the [all-15-model acceptance example](INSTALLATION_TESTS.md) from outside a checkout. The release check used synthetic closes and development probes. On deterministic CUDA the original FP32 logit hashes reproduced. CPU parity used logit `atol=2e-4`, score `atol=5.1e-5` and `rtol=2e-5`. Original training checkpoints and development fixtures are research artifacts. The runtime verifies the official manifest and the selected tensor file locally.
 
 ## Training and loading a custom bundle
 

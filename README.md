@@ -9,11 +9,11 @@ Quant PatchTST turns ordered futures trades into Dollar Imbalance Bars, trains L
 
 | Product | Contents | System |
 |---|---|---|
-| Python library 0.3.0 | Inference with optional training and simulation extras. Download the wheel and model bundle separately. | Python 3.10+. Research and custom training qualified on Linux. CPU is the default. |
-| Linux workstation 0.4.0 | Qt desktop, backend, isolated DIB worker, offline demo and 15 models in one installation. | Linux x86-64; native X11 and offscreen replay qualified. Public redistribution review is separate. |
-| Windows workstation | Standalone x64 packaging candidate. | Windows 11 clean-machine qualification pending. |
+| Python library **0.3.0** · stable | Wheel, source distribution and separate 15-model ZIP. | Python 3.10+. CPU by default. Custom training qualified on Linux x86-64. |
+| Linux workstation **0.4.0** · stable | Standalone CPU archive, recorded replay and all 15 models. | Qualified on Ubuntu 22.04 x86-64 with X11, including mid-bar crash recovery. |
+| Windows workstation **0.4.1-rc2** · pre-release | Unsigned per-user installer and portable ZIP, both with CPU runtimes and 15 models. | Targets Windows 11 x64. Native clean-client acceptance is pending. |
 
-The repository also contains a 0.4.0 Python wheel built for the workstation milestone. The independently versioned library release described here uses the reviewed 0.3.0 wheel. Check the GitHub Releases asset list for published downloads. A file in a local build directory does not establish public availability.
+The [Releases page](https://github.com/jemi2k/quant_patchtst/releases) lists available downloads. Match the product and version, then verify the downloaded files against that release’s `SHA256SUMS`. The workstation includes its own interpreters and models. Install the library separately for Python development. Source and official weights have an MIT license. The historical research dataset is stored separately.
 
 ### Run a pretrained model
 
@@ -50,9 +50,9 @@ The research archive covers ETHUSDT, SOLUSDT, AVAXUSDT, NEARUSDT, SUIUSDT, APTUS
 
 ### Desktop workflow
 
-Use the platform-specific standalone download when published. The desktop starts its own backend and numerical worker. In Dashboard, choose **Recorded ETH · January 2020** and **Preview recorded window** for immediate offline inference, or **Start observation** to replay the underlying executions. Markets, DIB Monitor, Models, Signals and Monitoring expose the same session from feed receipt to prediction. A gap suspends affected predictions until continuity returns or a fresh generation warms up.
+Use the standalone download for your platform. The desktop starts its own backend and numerical worker. In Dashboard, choose **Recorded ETH · January 2020** and **Preview recorded window** for immediate offline inference, or **Start observation** to replay the underlying executions. Markets, DIB Monitor, Models, Signals and Monitoring expose the same session from feed receipt to prediction. A gap suspends affected predictions until continuity returns or a fresh generation warms up.
 
-The Linux release uses CPU PyTorch. Developer CUDA inference was checked separately on an RTX 4090. Production Binance qualification remains pending: REST contract discovery returned HTTP 451 on the test host. [Installation and recovery](docs/WORKSTATION.md) · [Live diagnostic](docs/CONNECTIVITY.md) · [Independent installation checklist](docs/INSTALLATION_TESTS.md)
+Both desktop packages include CPU PyTorch. The 420 research fits ran on an NVIDIA RTX 4090. The Python library also supports explicit CUDA inference with a compatible PyTorch installation. Production Binance qualification remains pending: REST contract discovery returned HTTP 451 on the test host. [Installation and recovery](docs/WORKSTATION.md) · [Live diagnostic](docs/CONNECTIVITY.md) · [Independent installation checklist](docs/INSTALLATION_TESTS.md) · [Release qualification](qualification/public-release/README.md)
 
 ### Model and benchmark
 

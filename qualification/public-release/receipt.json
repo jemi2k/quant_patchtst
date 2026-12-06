@@ -1,0 +1,58 @@
+{
+  "asset_sha256": {
+    "final-v1-manifest.json": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+    "quant-patchtst-models-final-v1.zip": "936bc71fcadbf1ade50d8e9b67fe62fe936e64c2d0425685c5b4b4c541c916a6",
+    "quant-workstation-0.4.0-linux-x86_64.tar.gz": "1f64fabe8e5d3c58b334bbf44976d815baa6fd2be6f8507c505418c66d84f546",
+    "quant-workstation-0.4.1-rc2-windows-x64-setup.exe": "5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174",
+    "quant-workstation-0.4.1-rc2-windows-x64.zip": "093d93b75fd69442271169af8f199bcb982050f374237db7d6ab37e6a66c9355",
+    "quant_patchtst-0.3.0-py3-none-any.whl": "a82538e6cb1fdd304f8a9a3de5f1aa3755f99c835b117711da3ebffccc9f13f6",
+    "quant_patchtst-0.3.0.tar.gz": "7f1af6bc01dd35e1b2a390dd4d93b7c9e367f221428e78a49f726e551d0e4dd2"
+  },
+  "date_utc": "2026-12-06",
+  "library": {
+    "clean_virtual_environment": true,
+    "dependency_source": "local wheelhouse",
+    "device": "CPU",
+    "epoch_updates": 5,
+    "epoch_visits": 1216,
+    "installed_from": "release wheel",
+    "interpreter": "3.10.12",
+    "official_models_checked": 15,
+    "sdist_rebuilt_payload_files_matched": 65,
+    "simulation": {
+      "sim-book": {
+        "data_issues": 0,
+        "equity": 17,
+        "fills": 11,
+        "funding": 4,
+        "orders": 178,
+        "round_trips": 3,
+        "signals": 257
+      },
+      "sim-trade": {
+        "data_issues": 0,
+        "equity": 222,
+        "fills": 188,
+        "funding": 4,
+        "orders": 920,
+        "round_trips": 16,
+        "signals": 257
+      }
+    },
+    "synthetic_training_status": "PASS"
+  },
+  "linux_receipt": "../workstation-v1/receipt.json",
+  "production_frames": 0,
+  "source_regression": {
+    "passed": 61,
+    "skipped": 0
+  },
+  "windows": {
+    "installer_crc32_verified": true,
+    "installer_members_identical_to_portable": 20169,
+    "installer_only": [
+      "$PLUGINSDIR/System.dll"
+    ],
+    "native_windows_11_test": "pending"
+  }
+}

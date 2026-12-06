@@ -1,17 +1,17 @@
 # Quant Futures Workstation
 
-The Linux desktop observes seven Binance USD-M perpetual futures, constructs five DIB streams for each instrument, and scores completed windows using a selected local model. A historical research report can also be inspected in the Research view.
+The desktop observes seven Binance USD-M perpetual futures, constructs five DIB streams for each instrument, and scores completed windows using a selected local model. A historical research report can also be inspected in the Research view.
 
 ## Install and launch
 
-On a Linux x86-64 desktop, extract the release and run its installer once as your own user. Allow about 2 GiB for the application plus space for recordings. Launch **Quant Futures Workstation** from the application menu.
+On a Linux x86-64 desktop, extract the 0.4.0 archive and run the per-user installer. This build was qualified on Ubuntu 22.04 with X11. Allow about 2 GiB for the application plus space for recordings. Launch **Quant Futures Workstation** from the application menu.
 
 ```sh
 tar -xzf quant-workstation-0.4.0-linux-x86_64.tar.gz
 ./quant-workstation-0.4.0/install.sh
 ```
 
-The installer places the application under the XDG user data directory. It also prints the standalone launcher path. The release carries Qt 6.8, CPU PyTorch, both Python runtimes, the qualified numerical dependencies and the 15 verified official inference weights. It uses the host's Linux graphical session and system graphics libraries. Installation and offline replay require no exchange credentials or network. For a developer-controlled CUDA environment, install the wheel's `desktop` extra alongside compatible CUDA PyTorch and point `QUANT_PATCHTST_DIB_PYTHON` to the bundled `dib/bin/python`. Choose CUDA explicitly in Models. The portable release defaults to CPU.
+The installer places the application under the XDG user data directory. It also prints the standalone launcher path. The release carries Qt 6.8, CPU PyTorch, both Python runtimes, the qualified numerical dependencies and the 15 verified official inference weights. It uses the host's Linux graphical session and system graphics libraries. Installation and offline replay require no exchange credentials or network. For a developer-controlled CUDA environment, install the workstation source with its `desktop` extra alongside compatible CUDA PyTorch and point `QUANT_PATCHTST_DIB_PYTHON` to the bundled `dib/bin/python`. Choose CUDA explicitly in Models. The portable release defaults to CPU.
 
 ## First observation
 
@@ -41,7 +41,7 @@ QUANT_PATCHTST_DIB_PYTHON=/path/to/dib/bin/python python -m unittest discover -s
 /path/to/workstation/runtime/bin/python -IB packaging/workstation/qualify_linux.py --output /tmp/workstation-result.json
 ```
 
-The build script takes CPython 3.10 and qualified 3.8 conda prefixes, pinned legacy wheels, the official CPU PyTorch wheel, the project wheel, an extracted libxcb-cursor0 package and the verified official model bundle. See `packaging/workstation/build_linux.py --help` and the release's `runtime-lock.json`. This milestone supports local Linux observation and prediction. Live feed availability depends on the network and the exchange's jurisdiction policy.
+Linux 0.4.0 carries the qualified Anaconda-based environments for the application and worker. See the [Linux qualification and runtime lock](../qualification/workstation-v1/README.md). Production Binance feeds require successful REST discovery as well as working WebSockets. [Connectivity evidence](CONNECTIVITY.md)
 
 The connector follows Binance's [USD-M WebSocket routing](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect) and [local order-book synchronization](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/How-to-manage-a-local-order-book-correctly).
 
@@ -49,4 +49,12 @@ The connector follows Binance's [USD-M WebSocket routing](https://developers.bin
 
 The Windows CPU package uses PSF's x64 embeddable CPython 3.10.11 for the Qt application and 3.8.5 for the isolated numerical worker. It includes the model bundle and recording. The per-user installer places a versioned application under Local AppData and creates Start Menu and desktop shortcuts. The portable ZIP launches through `QuantWorkstation.exe` after extraction. Settings use the current user's Qt settings and recordings use the local application data directory. Choose a separate recording directory if desired. Quit the application before uninstalling through Windows Settings. The uninstaller removes its own installed files and leaves external recordings alone.
 
-The 0.4.1-rc1 candidate requires a native Windows 11 x64 clean-machine test. The Linux receipt applies to the prior Linux 0.4.0 build. Both desktop distributions use CPU inference. See the [independent checklist](INSTALLATION_TESTS.md) and [binary distribution notices](licenses/THIRD_PARTY.md).
+The 0.4.1-rc2 candidate requires a native Windows 11 x64 clean-machine test. The separate Linux receipt covers 0.4.0 on Ubuntu. Both desktop distributions use CPU inference. See the [independent checklist](INSTALLATION_TESTS.md) and [binary distribution notices](licenses/THIRD_PARTY.md).
+
+For native qualification, download the matching installer and copy the reviewed [PowerShell probe](../packaging/workstation/qualify_windows.ps1) outside the installation directory. On a fresh Windows 11 x64 VM with an interactive desktop, run the following in PowerShell using the digest from the independent checksum file.
+
+```powershell
+.\qualify_windows.ps1 -Installer .\quant-workstation-0.4.1-rc2-windows-x64-setup.exe -ExpectedSHA256 "5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174" -Receipt .\windows-acceptance.json
+```
+
+The probe installs, tests and uninstalls the application for the current user. Test the portable ZIP from a separate clean snapshot. The candidate installer is unsigned. Confirm its provenance and digest before testing. The user recording database survives an ordinary uninstall.
