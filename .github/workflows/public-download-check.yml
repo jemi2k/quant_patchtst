@@ -1,0 +1,46 @@
+name: Verify public release downloads
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release to verify anonymously
+        type: choice
+        required: true
+        options:
+          - library-v0.3.0
+          - workstation-v0.4.0
+          - workstation-v0.4.1-rc2
+permissions: {}
+jobs:
+  public-download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Download every asset and verify its qualified digest
+        env:
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            library-v0.3.0) pin=6beca596ee1eb7ba694698023b5c452a34488a956fd2b459f269a734c823b3e1 ;;
+            workstation-v0.4.0) pin=1a41cad8c0413af210d7ccdc8e5d5ccdd0752dd3bd71778d960b19e38e9e218e ;;
+            workstation-v0.4.1-rc2) pin=6696e4948a2030b88dd4042c4f1fbb2763b072d8f1b2327bda8b648be2bed62d ;;
+            *) exit 2 ;;
+          esac
+          url="https://github.com/jemi2k/quant_patchtst/releases/download/$TAG"
+          mkdir "$RUNNER_TEMP/downloads"
+          cd "$RUNNER_TEMP/downloads"
+          curl -fLsS --retry 3 -O "$url/SHA256SUMS"
+          printf '%s  SHA256SUMS\n' "$pin" | sha256sum -c -
+          while read -r hash name; do
+            curl -fLsS --retry 3 -O "$url/$name"
+          done < SHA256SUMS
+          sha256sum -c SHA256SUMS
+          {
+            printf 'Verified anonymous downloads for `%s` against the qualification hashes.\n\n' "$TAG"
+            echo '~~~'
+            cat SHA256SUMS
+            printf '%s  SHA256SUMS\n' "$pin"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
