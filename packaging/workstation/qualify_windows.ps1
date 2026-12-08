@@ -20,7 +20,7 @@ if ($HostedServerSmoke) {
     $coverage = 'windows-11-client'
 }
 if (Test-Path $Receipt) { throw 'Use a new receipt path.' }
-$Receipt = [IO.Path]::GetFullPath($Receipt)
+$Receipt = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Receipt)
 $Installer = (Resolve-Path $Installer).Path
 $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $Installer).Hash
 if ($actual -ne $ExpectedSHA256) { throw 'Installer checksum differs.' }

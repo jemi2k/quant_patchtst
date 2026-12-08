@@ -34,7 +34,8 @@ jobs:
         run: |
           $probe = (Resolve-Path 'packaging/workstation/qualify_windows.ps1').Path
           Set-Location $env:RUNNER_TEMP
-          & $probe -Installer 'quant-workstation-0.4.1-rc2-windows-x64-setup.exe' -ExpectedSHA256 '5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174' -Receipt 'server-install.json' -HostedServerSmoke
+          & $probe -Installer 'quant-workstation-0.4.1-rc2-windows-x64-setup.exe' -ExpectedSHA256 '5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174' -Receipt (Join-Path $env:RUNNER_TEMP 'server-install.json') -HostedServerSmoke
+          if (!(Test-Path -LiteralPath 'server-install.json')) { throw 'Missing installer acceptance receipt' }
       - name: Exercise the portable bundle independently
         if: "!cancelled() && steps.download.outcome == 'success'"
         shell: pwsh
