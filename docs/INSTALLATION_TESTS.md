@@ -1,6 +1,6 @@
 # Independent installation checks
 
-Use a clean user account on a second machine. Record the OS, architecture, product version, asset digest and which checks you ran. The [release index](https://github.com/jemi2k/quant_patchtst/releases) lists the published versions by product. Use the checksum file from the same release as your download.
+Use a clean user account on a second machine. Record the OS, architecture, product version, asset digest and which checks you ran. Choose a [published release](https://github.com/jemi2k/quant_patchtst/releases) and use its own checksum file. The [download verification record](../qualification/public-release/downloads.json) gives direct links, byte counts and SHA-256 values for every asset.
 
 ## A. Python library 0.3.0
 

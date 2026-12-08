@@ -1,0 +1,191 @@
+{
+  "library-v0.3.0": {
+    "commit": "e3952eccfbc78c76543a45b754b73eca27ec44de",
+    "public_release": "https://github.com/jemi2k/quant_patchtst/releases/tag/library-v0.3.0",
+    "prerelease": false,
+    "anonymous_download_ci": "https://github.com/jemi2k/quant_patchtst/actions/runs/47825675019",
+    "assets": [
+      {
+        "name": "LIBRARY-0.3.0.md",
+        "sha256": "21d6d660e10e9d069ed5cff801b08784c11b1eedb76e4ff34ad62da0d0995da5",
+        "bytes": 1917,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/LIBRARY-0.3.0.md"
+      },
+      {
+        "name": "LICENSES.zip",
+        "sha256": "a5f636aae7687d857daaa34275c1fd8a1ecadca04f6ee09ff23e3466d8275239",
+        "bytes": 4782,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/LICENSES.zip"
+      },
+      {
+        "name": "MODEL-LICENSE.txt",
+        "sha256": "6bf21c7f660e1c1d50e990f4d97cdc0e3ffa52150719bfd8020b9197b21aede4",
+        "bytes": 1070,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/MODEL-LICENSE.txt"
+      },
+      {
+        "name": "SHA256SUMS",
+        "sha256": "6beca596ee1eb7ba694698023b5c452a34488a956fd2b459f269a734c823b3e1",
+        "bytes": 634,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/SHA256SUMS"
+      },
+      {
+        "name": "final-v1-manifest.json",
+        "sha256": "a07119d1938d83979598bb7ca68031c004ec99bbc01d9ff6193bffaa3624fda4",
+        "bytes": 12221,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/final-v1-manifest.json"
+      },
+      {
+        "name": "quant-patchtst-models-final-v1.zip",
+        "sha256": "936bc71fcadbf1ade50d8e9b67fe62fe936e64c2d0425685c5b4b4c541c916a6",
+        "bytes": 62606913,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/quant-patchtst-models-final-v1.zip"
+      },
+      {
+        "name": "quant_patchtst-0.3.0-py3-none-any.whl",
+        "sha256": "a82538e6cb1fdd304f8a9a3de5f1aa3755f99c835b117711da3ebffccc9f13f6",
+        "bytes": 149858,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/quant_patchtst-0.3.0-py3-none-any.whl"
+      },
+      {
+        "name": "quant_patchtst-0.3.0.tar.gz",
+        "sha256": "7f1af6bc01dd35e1b2a390dd4d93b7c9e367f221428e78a49f726e551d0e4dd2",
+        "bytes": 287557,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/library-v0.3.0/quant_patchtst-0.3.0.tar.gz"
+      }
+    ],
+    "public_wheel_install": {
+      "python": "3.10.12",
+      "device": "CPU",
+      "dependencies": "local wheelhouse",
+      "official_models": 15,
+      "prediction_parity": true,
+      "synthetic_training": "PASS",
+      "synthetic_simulation_fills": {
+        "sim-book": 11,
+        "sim-trade": 188
+      }
+    }
+  },
+  "workstation-v0.4.0": {
+    "commit": "f834829e57c48bddd36155f79623ac1f09ec6269",
+    "public_release": "https://github.com/jemi2k/quant_patchtst/releases/tag/workstation-v0.4.0",
+    "prerelease": false,
+    "anonymous_download_ci": "https://github.com/jemi2k/quant_patchtst/actions/runs/47839048112",
+    "assets": [
+      {
+        "name": "LICENSES.zip",
+        "sha256": "5ee5797bc334f6139e98076c504ace95eac5ef5480cbaf06b5f670a3c1c9a86c",
+        "bytes": 397501,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.0/LICENSES.zip"
+      },
+      {
+        "name": "LINUX-0.4.0.md",
+        "sha256": "5bbdb304fec3e726924fda2568e1bf9e97c6ab1a4eb48a5c8993fcc09a82f639",
+        "bytes": 1449,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.0/LINUX-0.4.0.md"
+      },
+      {
+        "name": "MODEL-LICENSE.txt",
+        "sha256": "6bf21c7f660e1c1d50e990f4d97cdc0e3ffa52150719bfd8020b9197b21aede4",
+        "bytes": 1070,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.0/MODEL-LICENSE.txt"
+      },
+      {
+        "name": "SHA256SUMS",
+        "sha256": "1a41cad8c0413af210d7ccdc8e5d5ccdd0752dd3bd71778d960b19e38e9e218e",
+        "bytes": 354,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.0/SHA256SUMS"
+      },
+      {
+        "name": "quant-workstation-0.4.0-linux-x86_64.tar.gz",
+        "sha256": "1f64fabe8e5d3c58b334bbf44976d815baa6fd2be6f8507c505418c66d84f546",
+        "bytes": 627674567,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.0/quant-workstation-0.4.0-linux-x86_64.tar.gz"
+      }
+    ],
+    "installed_qualification": "../workstation-v1/receipt.json"
+  },
+  "workstation-v0.4.1-rc2": {
+    "commit": "40590050e6ebd2aaf61b5b00a69068c25210b2a0",
+    "public_release": "https://github.com/jemi2k/quant_patchtst/releases/tag/workstation-v0.4.1-rc2",
+    "prerelease": true,
+    "anonymous_download_ci": "https://github.com/jemi2k/quant_patchtst/actions/runs/47841275218",
+    "assets": [
+      {
+        "name": "LICENSES.zip",
+        "sha256": "be3db87d8895cb61446333823a28a9d6d607baab61b460f95f51e9add50d6d0b",
+        "bytes": 295928,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2/LICENSES.zip"
+      },
+      {
+        "name": "MODEL-LICENSE.txt",
+        "sha256": "6bf21c7f660e1c1d50e990f4d97cdc0e3ffa52150719bfd8020b9197b21aede4",
+        "bytes": 1070,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2/MODEL-LICENSE.txt"
+      },
+      {
+        "name": "SHA256SUMS",
+        "sha256": "6696e4948a2030b88dd4042c4f1fbb2763b072d8f1b2327bda8b648be2bed62d",
+        "bytes": 476,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2/SHA256SUMS"
+      },
+      {
+        "name": "WINDOWS-0.4.1-rc2.md",
+        "sha256": "d466e8e7006557cf47687d989d91eefa2ece70b917972d1c33abc13bfbd955fc",
+        "bytes": 1519,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2/WINDOWS-0.4.1-rc2.md"
+      },
+      {
+        "name": "quant-workstation-0.4.1-rc2-windows-x64-setup.exe",
+        "sha256": "5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174",
+        "bytes": 467410161,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2/quant-workstation-0.4.1-rc2-windows-x64-setup.exe"
+      },
+      {
+        "name": "quant-workstation-0.4.1-rc2-windows-x64.zip",
+        "sha256": "093d93b75fd69442271169af8f199bcb982050f374237db7d6ab37e6a66c9355",
+        "bytes": 497968621,
+        "url": "https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2/quant-workstation-0.4.1-rc2-windows-x64.zip"
+      }
+    ],
+    "hosted_qualification": {
+      "run": "https://github.com/jemi2k/quant_patchtst/actions/runs/47978206893",
+      "system": "Microsoft Windows Server 2025 Datacenter",
+      "build": "26100",
+      "architecture": "x64",
+      "portable_models_scored": 15,
+      "shortcut_open_and_close": true,
+      "uninstall": true,
+      "windows_11_client_acceptance": "outstanding",
+      "installer_replay": {
+        "qt_platform": "windows",
+        "model_count": 15,
+        "compared_bar_rows": 116,
+        "compared_signal_rows": 2,
+        "all_compared_fields_equal": true,
+        "input_trades": 248000,
+        "midbar_restart": {
+          "trades": 208896,
+          "open_trades": 16581,
+          "completed": 94,
+          "persisted_after_kill": 208896
+        }
+      },
+      "portable_replay": {
+        "qt_platform": "windows",
+        "model_count": 15,
+        "compared_bar_rows": 116,
+        "compared_signal_rows": 2,
+        "all_compared_fields_equal": true,
+        "input_trades": 248000,
+        "midbar_restart": {
+          "trades": 208896,
+          "open_trades": 16581,
+          "completed": 94,
+          "persisted_after_kill": 208896
+        }
+      }
+    }
+  }
+}
