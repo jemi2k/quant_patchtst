@@ -45,17 +45,24 @@ try {
     if (!$r.all_compared_fields_equal -or $r.model_count -ne 15 -or $r.qt_platform -ne 'windows') {
         throw 'Native replay/restart acceptance failed.'
     }
+    Write-Host "Replay and mid-bar recovery passed: $($r.compared_bar_rows) bars, $($r.compared_signal_rows) signals."
     Start-Process $link
     $until = (Get-Date).AddSeconds(60)
     do {
         Start-Sleep -Milliseconds 300
         $window = Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object {
-            $_.Path -eq "$dst\runtime\pythonw.exe" -and $_.MainWindowHandle -ne 0
+            $_.Path -eq "$dst\runtime\pythonw.exe" -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq 'Quant Futures Workstation'
         } | Select-Object -First 1
     } until ($window -or (Get-Date) -gt $until)
-    if (!$window -or !$window.CloseMainWindow() -or !$window.WaitForExit(30000) -or $window.ExitCode -ne 0) {
-        throw 'Could not open and close the installed GUI through its shortcut.'
-    }
+    if (!$window) { throw 'The shortcut did not open the expected workstation window.' }
+    # Get-Process discovers a process by ID. Retain its native handle before
+    # requesting close so the exit code remains available after it terminates.
+    $handle = $window.Handle
+    Write-Host "Closing window '$($window.MainWindowTitle)', PID $($window.Id), handle $handle."
+    if (!$window.CloseMainWindow()) { throw 'The workstation window rejected the close request.' }
+    if (!$window.WaitForExit(30000)) { throw 'The workstation remained open 30 seconds after close.' }
+    if ($null -eq $window.ExitCode) { throw 'The probe could not read the workstation exit code.' }
+    if ($window.ExitCode -ne 0) { throw "The workstation exited with code $($window.ExitCode)." }
     # NSIS can relaunch its uninstaller from TEMP. Wait for the actual cleanup.
     $un = Start-Process -PassThru -Wait "$dst\Uninstall.exe" -ArgumentList '/S'
     $until = (Get-Date).AddSeconds(120)

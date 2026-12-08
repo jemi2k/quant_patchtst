@@ -14,14 +14,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify and exercise both published Windows packages
+      - name: Download and verify both published Windows packages
+        id: download
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $stem = 'quant-workstation-0.4.1-rc2-windows-x64'
           $base = 'https://github.com/jemi2k/quant_patchtst/releases/download/workstation-v0.4.1-rc2'
-          $probe = (Resolve-Path 'packaging/workstation/qualify_windows.ps1').Path
-          $models = (Resolve-Path 'packaging/release/test_install.py').Path
           Set-Location $env:RUNNER_TEMP
           $exe = "$stem-setup.exe"
           $zip = "$stem.zip"
@@ -30,7 +29,20 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Download failed for $file" }
           }
           if ((Get-FileHash $zip).Hash -ne '093d93b75fd69442271169af8f199bcb982050f374237db7d6ab37e6a66c9355') { throw 'Portable digest mismatch' }
-          & $probe -Installer $exe -ExpectedSHA256 '5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174' -Receipt 'server-install.json' -HostedServerSmoke
+      - name: Exercise the installed application, shortcut and uninstaller
+        shell: pwsh
+        run: |
+          $probe = (Resolve-Path 'packaging/workstation/qualify_windows.ps1').Path
+          Set-Location $env:RUNNER_TEMP
+          & $probe -Installer 'quant-workstation-0.4.1-rc2-windows-x64-setup.exe' -ExpectedSHA256 '5ecab448e4c544cde2efa38eb83943b3c789845379dc4d3ca77c54ebf7110174' -Receipt 'server-install.json' -HostedServerSmoke
+      - name: Exercise the portable bundle independently
+        if: "!cancelled() && steps.download.outcome == 'success'"
+        shell: pwsh
+        run: |
+          $models = (Resolve-Path 'packaging/release/test_install.py').Path
+          Set-Location $env:RUNNER_TEMP
+          $stem = 'quant-workstation-0.4.1-rc2-windows-x64'
+          $zip = "$stem.zip"
           tar.exe -xf $zip
           if ($LASTEXITCODE -ne 0) { throw 'Portable extraction failed' }
           $root = (Resolve-Path $stem).Path
