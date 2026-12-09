@@ -7,6 +7,21 @@ let bridge, chart, series, plugin, axis, style, seconds, epoch, ordered = [];
 let byKey = new Map(), decisions = new Map(), glyphs = new Map();
 let historyBusy = false, noOlder = false, detached = false, drawing = false, latestSeen = -1;
 let lastOlderKey = null;
+let priceLines = [];
+const percent = value => value == null ? undefined : (100*value).toFixed(1)+'%';
+function drawLevels(levels) {
+    for(const line of priceLines) series.removePriceLine(line);
+    priceLines = [];
+    for(const [head, pair] of Object.entries(levels)) {
+        for(const [kind, price] of Object.entries(pair)) {
+            priceLines.push(series.createPriceLine({
+                price, color:head==='long'?colors.up:colors.down,
+                lineWidth:1, lineStyle:kind==='tp'?L.LineStyle.Solid:L.LineStyle.Dashed,
+                axisLabelVisible:true, title:head.toUpperCase()+' '+kind.toUpperCase()
+            }));
+        }
+    }
+}
 const colors = { up:'#3bbd9d', down:'#ed797e', line:'#67b5d1' };
 function label(t, detailed) {
     const stamp = axis === 'dib' ? byKey.get(t)?.utc : t * 1000;
@@ -32,6 +47,7 @@ function reset(config) {
         style==='Area'? {lineColor:colors.line,topColor:'#48869f75',bottomColor:'#48869f03',lineWidth:2} :
                         {color:colors.line,lineWidth:2};
     series=chart.addSeries({Candles:L.CandlestickSeries,Line:L.LineSeries,Area:L.AreaSeries}[style],appearance);
+    priceLines=[]; drawLevels(config.levels || {});
     plugin=L.createSeriesMarkers(series,[]);
     chart.subscribeCrosshairMove(e=>{
         const b=byKey.get(e.time);
@@ -89,7 +105,7 @@ function showDetails(events) {
     function render(){
         const s=events[sel.selectedIndex], fields=$('fields'); fields.replaceChildren();
         for(const [k,v] of Object.entries({'Instrument':s.asset,'Decision UTC':utc(s.decision_time),'Model':s.model_id,
-                'DIB configuration':s.cfg,'Long score':s.scores.long?.toFixed(6),'Short score':s.scores.short?.toFixed(6),
+                'DIB configuration':s.cfg,'Long model score':percent(s.scores.long),'Short model score':percent(s.scores.short),
                 'Input bars':s.first_bar+' – '+s.idx,'First close':utc(s.first_time),'Aggregate IDs':s.first_agg_id+' – '+s.last_agg_id,
                 'Generation':s.generation,'Window SHA-256':s.window_sha256,'Source':s.origin})){
             if(v===undefined) continue;
@@ -163,5 +179,6 @@ new QWebChannel(qt.webChannelTransport,channel=>{
     bridge=channel.objects.viewport;
     bridge.config.connect(json=>reset(JSON.parse(json)));
     bridge.frame.connect(json=>receive(JSON.parse(json)));
+    bridge.levels.connect(json=>drawLevels(JSON.parse(json)));
     bridge.ready();
 });

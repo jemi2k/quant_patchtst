@@ -1,11 +1,11 @@
 name: Package and publish Windows chart candidate
 on:
   push:
-    tags: ['workstation-v0.5.0-rc1']
+    tags: ['workstation-v0.5.0-rc2']
 permissions:
   contents: read
 concurrency:
-  group: windows-chart-release-0.5.0-rc1
+  group: windows-chart-release-0.5.0-rc2
   cancel-in-progress: false
 jobs:
   publish:
@@ -34,7 +34,7 @@ jobs:
           "$py" packaging/workstation/chart_inputs.py "$inputs"
           "$py" packaging/workstation/build_chart_wheel.py "$RUNNER_TEMP/wheel"
           "$py" packaging/workstation/build_windows.py \
-            --inputs "$inputs" --wheel "$RUNNER_TEMP/wheel/quant_patchtst-0.5.0rc1-py3-none-any.whl" \
+            --inputs "$inputs" --wheel "$RUNNER_TEMP/wheel/quant_patchtst-0.5.0rc2-py3-none-any.whl" \
             --chart-addon "$inputs/PySide6_Addons-6.8.3-cp39-abi3-win_amd64.whl" \
             --bundle "$inputs/final-v1" --output "$RUNNER_TEMP/release" \
             --gpl3 /usr/share/common-licenses/GPL-3 --lgpl3 /usr/share/common-licenses/LGPL-3
@@ -45,11 +45,11 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          test "$TAG" = workstation-v0.5.0-rc1
+          test "$TAG" = workstation-v0.5.0-rc2
           d="$RUNNER_TEMP/release"
           # Stage both assets before making the new release visible.
           gh release create "$TAG" --verify-tag --draft --prerelease --latest=false \
-            --title 'Quant PatchTST 0.5.0-rc1 · Windows x64 chart workstation' \
-            --notes-file packaging/release/WINDOWS-0.5.0-rc1.md \
+            --title 'Quant PatchTST 0.5.0-rc2 · Windows x64 chart workstation' \
+            --notes-file packaging/release/WINDOWS-0.5.0-rc2.md \
             "$d/"*-setup.exe "$d/"*.zip "$d/SHA256SUMS"
           gh release edit "$TAG" --draft=false --prerelease --latest=false

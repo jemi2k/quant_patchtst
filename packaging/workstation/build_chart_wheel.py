@@ -47,7 +47,7 @@ def build(output):
                 "Review the base project version before building the Windows candidate"
             )
         (root / "pyproject.toml").write_text(
-            config.replace(old, 'version = "0.5.0rc1"'), encoding="utf-8"
+            config.replace(old, 'version = "0.5.0rc2"'), encoding="utf-8"
         )
         subprocess.run(
             [

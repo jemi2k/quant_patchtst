@@ -9,6 +9,7 @@ from pathlib import Path
 import time
 
 import aiohttp
+import numpy as np
 
 from .. import archive
 from ..backend import Service, serve
@@ -17,6 +18,8 @@ from ..processing import Processor, selection
 from ..store import digest, now, wire
 from ..worker import Worker
 from .recording import Recording
+from .history import warm_history
+from quant_patchtst.training.common import ref
 
 INTERVALS = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600}
 PAGE = 300
@@ -67,6 +70,9 @@ class ChartService(Service):
         self.enabled = False
         self.recording = None
         self.playing = False
+        self.history_status = self.history_notice = ""
+        self.level_cache = (None, None)
+        self.arm_live = False
         self.roster = []
         self.s.db.execute("""CREATE INDEX IF NOT EXISTS chart_decision_time ON signal
           (stream,cfg,model,json_extract(body,'$.decision_time'))""")
@@ -123,6 +129,100 @@ class ChartService(Service):
                 pass
             self.interrupt("Awaiting verified trade overlap after restart")
             self.compute = asyncio.create_task(self.processing())
+
+    async def processing(self):
+        try:
+            generation = None
+            while self.running:
+                row = self.s.current(self.asset)
+                if not row or row["first"] is None:
+                    await asyncio.sleep(0.08)
+                    continue
+                if row["id"] != generation:
+                    generation = row["id"]
+                    self.history_notice = ""
+                    with self.s.db:
+                        self.s.put("model", None)
+                    self.arm_live = self.enabled
+                    await warm_history(self)
+                    continue
+                n = await self.background(self.proc.advance)
+                if self.arm_live and self.enabled and self.selected:
+                    cfg = self.selected["cfg"]
+                    state = self.state(cfg)
+                    if state["ready"]:
+                        # Arm synchronously with capture, at the newest completed bar.
+                        # There are no new worker advances between selecting and queuing.
+                        with self.s.db:
+                            self.s.put("model", self.selected)
+                        self.job(self.s.current(self.asset), state["bars"] - 1, "live")
+                        self.arm_live = False
+                scored = await self.background(self.proc.predict)
+                await asyncio.sleep(0 if n or scored else 0.08)
+        except Exception as exc:
+            self.error = f"Processing suspended: {exc}"
+            with self.s.db:
+                self.s.incident("worker", self.error)
+
+    def levels(self, score):
+        sid, cfg, idx = score["generation"], score["cfg"], score["idx"]
+        cache_key = (sid, cfg, idx, score["window_sha256"])
+        if self.level_cache[0] == cache_key:
+            return self.level_cache[1]
+        next_id = score["last_agg_id"] + 1
+        if self.recording:
+            pos = next_id - self.recording.first
+            if not 0 <= pos <= self.recording.cursor:
+                return None
+            entry, stamp = (
+                float(self.recording.prices[pos]),
+                int(self.recording.times[pos]),
+            )
+        else:
+            r = self.s.db.execute(
+                "SELECT * FROM tape WHERE stream=? AND a=?", (sid, next_id)
+            ).fetchone()
+            if r is None:
+                return None
+            if digest(wire(tuple(r)[:-1])) != r["sha"]:
+                raise ValueError("Damaged entry execution")
+            stamp, price, *_ = json.loads(r["signature"])
+            entry = float(price)
+        if stamp < score["decision_time"]:
+            raise ValueError("Entry execution precedes decision")
+        rows = self.s.db.execute(
+            "SELECT idx,body,sha FROM bar WHERE stream=? AND cfg=? "
+            "AND idx BETWEEN ? AND ? ORDER BY idx",
+            (sid, cfg, idx - 95, idx),
+        ).fetchall()
+        if (
+            len(rows) != 96
+            or digest(wire([r["sha"] for r in rows])) != score["window_sha256"]
+        ):
+            raise ValueError("Decision window identity mismatch")
+        logs = []
+        for i, r in enumerate(rows, idx - 95):
+            if r["idx"] != i or digest(r["body"]) != r["sha"]:
+                raise ValueError("Damaged decision window")
+            logs.append(math.log(json.loads(r["body"])["close"]))
+        labels = ref("data_engine.labels")
+        conf = labels.APPROVED_CONFIG
+        # Match iter_labels and _advance, without consuming future outcomes.
+        returns = np.diff(logs[-(conf.volatility_window + 1) :])
+        weights = np.exp2(
+            -np.arange(conf.volatility_window - 1, -1, -1) / conf.volatility_halflife
+        )
+        weights /= weights.sum()
+        sigma = float(np.sqrt(np.dot(weights, returns * returns)))
+        try:
+            st, ls, ss, lt = (entry * math.exp(k * sigma) for k in (-2, -1, 1, 2))
+        except OverflowError:
+            return None
+        if not (0 < st < ls < entry < ss < lt and math.isfinite(lt)):
+            return None
+        result = {"long": {"tp": lt, "sl": ls}, "short": {"tp": st, "sl": ss}}
+        self.level_cache = (cache_key, result)
+        return result
 
     async def discover(self):
         if self.mode == "archive":
@@ -242,6 +342,8 @@ class ChartService(Service):
             ready=ready,
             bars=idx + 1,
             enabled=self.enabled,
+            history=self.history_status,
+            history_notice=self.history_notice,
             error=error or reason,
             finished=replay and self.recording.cursor == len(self.recording.times) - 1,
         )
@@ -287,6 +389,7 @@ class ChartService(Service):
         if op == "configs":
             return self.proc.worker.info["configs"]
         if op == "select":
+            self.arm_live = False
             self.enabled = False
             await self.background(self.disable)
             self.selected = None
@@ -306,7 +409,7 @@ class ChartService(Service):
                 if self.mode == "live":
                     if self.asset not in self.roster:
                         raise ValueError("Awaiting verified instrument metadata")
-                    await self.background(self.proc.select, self.selected)
+                    self.arm_live = True
                 self.enabled = True
                 self.playing = True
                 row = self.s.current(self.asset)
@@ -317,7 +420,7 @@ class ChartService(Service):
                         "archive" if self.recording else "live",
                     )
             return {}
-        if op == "frame":
+        if op in ("frame", "second_frame"):
             cfg, mode = m["cfg"], m["axis"]
             if cfg not in self.proc.worker.info["configs"] or mode not in (
                 "dib",
@@ -399,6 +502,9 @@ class ChartService(Service):
                 chart_error=chart_error,
                 signal_cursor=cursor,
                 last_score=latest,
+                levels=self.levels(latest)
+                if latest and state["ready"] and op == "frame"
+                else None,
                 more_signals=more,
             )
         if op == "new_generation":

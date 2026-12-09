@@ -32,6 +32,8 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QHBoxLayout,
+    QGroupBox,
+    QGridLayout,
     QLabel,
     QMainWindow,
     QMessageBox,
@@ -87,6 +89,7 @@ class Page(QWebEnginePage):
 class Viewport(QObject):
     config = Signal(str)
     frame = Signal(str)
+    levels = Signal(str)
 
     def __init__(self, window):
         super().__init__(window)
@@ -138,8 +141,163 @@ def populate(combo, items, selected=None):
             combo.setCurrentIndex(pos)
 
 
+def attach_chart(owner, profile):
+    view = QWebEngineView(owner)
+    view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+    view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+    page = Page(profile, view)
+    for attr in (
+        "JavascriptCanOpenWindows",
+        "LocalContentCanAccessRemoteUrls",
+        "FullScreenSupportEnabled",
+        "ScreenCaptureEnabled",
+        "LocalStorageEnabled",
+    ):
+        page.settings().setAttribute(
+            getattr(QWebEngineSettings.WebAttribute, attr), False
+        )
+    channel = QWebChannel(page)
+    owner.viewport = Viewport(owner)
+    channel.registerObject("viewport", owner.viewport)
+    page.setWebChannel(channel)
+    view.setPage(page)
+    owner.channel, owner.webpage = channel, page
+    return view
+
+
+class SecondChart(QWidget):
+    """An independent viewport on the same capture, model and backend process."""
+
+    def __init__(self, main):
+        super().__init__(main)
+        self.main = main
+        self.web_ready = False
+        self.epoch = 0
+        self.key = self.cursor = self.generation = None
+        self.busy = False
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        controls = QHBoxLayout()
+        self.axis, self.period, self.style = QComboBox(), QComboBox(), QComboBox()
+        populate(self.axis, [("Time bars", "time"), ("DIB bars", "dib")])
+        populate(self.style, [(x, x) for x in ("Candles", "Line", "Area")])
+        for combo in (self.axis, self.period, self.style):
+            controls.addWidget(combo)
+        layout.addLayout(controls)
+        self.view = attach_chart(self, main.profile)
+        layout.addWidget(self.view, 1)
+        self.axis.currentIndexChanged.connect(self.change_axis)
+        self.period.currentIndexChanged.connect(self.reset)
+        self.style.currentIndexChanged.connect(self.reset)
+        self.change_axis()
+        self.view.renderProcessTerminated.connect(self.reload)
+        self.view.load(QUrl.fromLocalFile(str(ASSETS / "index.html")))
+
+    def reload(self, *_):
+        self.web_ready = False
+        QTimer.singleShot(700, self.view.reload)
+
+    def change_axis(self):
+        if self.axis.currentData() == "time":
+            populate(self.period, [(k, k) for k in INTERVALS])
+        else:
+            populate(
+                self.period,
+                [(CFG[c], c) for c in self.main.configs],
+                self.main.model_cfg.currentData(),
+            )
+        self.reset()
+
+    def reset(self):
+        self.epoch += 1
+        self.cursor = self.key = self.generation = None
+        self.busy = False
+        if self.web_ready:
+            self.viewport.config.emit(
+                json.dumps(
+                    dict(
+                        epoch=self.epoch,
+                        axis=self.axis.currentData(),
+                        seconds=INTERVALS.get(self.period.currentData(), 60),
+                        style=self.style.currentData(),
+                        levels=self.main.applied,
+                    )
+                )
+            )
+            self.fetch()
+
+    def fetch(self, kind="latest", key=None):
+        w = self.main
+        if (
+            not self.web_ready
+            or self.isHidden()
+            or not w.backend_ready
+            or not w.configs
+            or w.next_session
+            or w.closing
+            or (kind == "latest" and self.busy)
+        ):
+            return
+        epoch = self.epoch
+        latest = kind == "latest"
+        if latest:
+            self.busy = True
+        axis = self.axis.currentData()
+        cfg = self.period.currentData() if axis == "dib" else w.model_cfg.currentData()
+
+        def failed(text):
+            if epoch == self.epoch:
+                self.busy = False
+                w.failed(text)
+
+        def update(data):
+            if epoch != self.epoch:
+                return
+            if latest:
+                self.busy = False
+            sid = data["state"]["generation"]
+            if self.generation and sid != self.generation:
+                self.reset()
+                return
+            self.generation = sid
+            if latest:
+                self.cursor = data["signal_cursor"]
+                if data["bars"]:
+                    self.key = data["bars"][-1]["time"]
+            self.viewport.frame.emit(
+                json.dumps(
+                    dict(
+                        epoch=epoch,
+                        kind=kind,
+                        bars=data["bars"],
+                        signals=data["signals"],
+                    )
+                )
+            )
+            if data.get("more_signals"):
+                self.marker_page(epoch, data["more_signals"])
+
+        w.request(
+            "second_frame",
+            update,
+            failed,
+            cfg=cfg or "fixed5k",
+            axis=axis,
+            interval=self.period.currentData(),
+            before=key if kind == "older" else None,
+            after=key if kind == "newer" else self.key if latest else None,
+            signal_cursor=self.cursor,
+        )
+
+    def marker_page(self, epoch, token):
+        Window.marker_page(self, epoch, token)
+
+    def request(self, *args, **kwargs):
+        self.main.request(*args, **kwargs)
+
+
 class Window(QMainWindow):
-    def __init__(self, state, bundle):
+    def __init__(self, state, bundle, mode="archive"):
         super().__init__()
         self.root = (
             Path(
@@ -150,7 +308,11 @@ class Window(QMainWindow):
         )
         self.bundle = bundle or os.environ.get("QUANT_PATCHTST_OFFICIAL_BUNDLE", "")
         self.symbol = "ETHUSDT"  # The recorded file's instrument. Live selection uses exchangeInfo.
-        self.mode = "archive"
+        self.mode = mode
+        self.companion = None
+        self.applied = {}
+        self.available_levels = {}
+        self.panel_identity = None
         self.proc = None
         self.serial = self.epoch = self.version = 0
         self.pending = {}
@@ -184,6 +346,7 @@ class Window(QMainWindow):
         populate(
             self.source,
             [("Recorded ETH replay", "archive"), ("Binance USD-M · Live", "live")],
+            self.mode,
         )
         header.addWidget(self.source)
         outer.addLayout(header)
@@ -223,31 +386,19 @@ class Window(QMainWindow):
         chart_header.addStretch()
         chart_header.addWidget(self.origin)
         outer.addLayout(chart_header)
-        self.view = QWebEngineView()
-        self.view.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
-        self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        self.add_chart = QPushButton("+")
+        self.add_chart.setFixedWidth(32)
+        self.add_chart.setToolTip("Open a second chart")
+        self.add_chart.clicked.connect(self.toggle_chart)
+        chart_header.addWidget(self.add_chart)
         self.profile = QWebEngineProfile(self)
         self.guard = LocalRequests(self.profile)
         self.profile.setUrlRequestInterceptor(self.guard)
-        self.webpage = Page(self.profile, self.view)
-        settings = self.webpage.settings()
-        for attr in (
-            "JavascriptCanOpenWindows",
-            "LocalContentCanAccessRemoteUrls",
-            "FullScreenSupportEnabled",
-            "ScreenCaptureEnabled",
-            "LocalStorageEnabled",
-        ):
-            settings.setAttribute(getattr(QWebEngineSettings.WebAttribute, attr), False)
-        self.channel = QWebChannel(self.webpage)
-        self.viewport = Viewport(self)
-        self.channel.registerObject("viewport", self.viewport)
-        self.webpage.setWebChannel(self.channel)
-        self.view.setPage(self.webpage)
+        self.view = attach_chart(self, self.profile)
         self.view.renderProcessTerminated.connect(self.renderer_lost)
-        outer.addWidget(self.view, 1)
+        self.chart_row = QHBoxLayout()
+        self.chart_row.addWidget(self.view, 1)
+        outer.addLayout(self.chart_row, 1)
         controls = QHBoxLayout()
         self.condition = QComboBox()
         self.model_cfg = QComboBox()
@@ -280,19 +431,32 @@ class Window(QMainWindow):
         outer.addLayout(feedback)
         footer = QHBoxLayout()
         self.toggle = QPushButton("GENERATE SIGNALS")
-        self.score_titles = {}
         self.toggle.setObjectName("action")
         self.toggle.setEnabled(False)
-        footer.addWidget(self.toggle)
-        footer.addSpacing(20)
-        self.long = label("—", "longScore")
-        self.short = label("—", "shortScore")
-        for title, w in (("LONG SCORE", self.long), ("SHORT SCORE", self.short)):
-            score_layout = column(title, w)
-            self.score_titles[w] = score_layout.itemAt(0).widget()
-            footer.addLayout(score_layout)
-            footer.addSpacing(14)
-        footer.addStretch()
+        feedback.insertWidget(0, self.toggle)
+        self.panels = {}
+        for head in ("long", "short"):
+            panel = QGroupBox(head.upper())
+            panel.setObjectName(head + "Panel")
+            grid = QGridLayout(panel)
+            grid.setVerticalSpacing(2)
+            score = label("—", head + "Score")
+            target, stop = label("—"), label("—")
+            for i, (title, field) in enumerate(
+                (("Model Score", score), ("Take Profit", target), ("Stop Loss", stop))
+            ):
+                grid.addWidget(label(title, "caption"), i, 0)
+                grid.addWidget(field, i, 1, Qt.AlignmentFlag.AlignRight)
+            apply = QPushButton("APPLY " + head.upper())
+            apply.setEnabled(False)
+            apply.setToolTip("Draw these price levels on the chart")
+            apply.clicked.connect(
+                lambda checked=False, side=head: self.apply_levels(side)
+            )
+            grid.addWidget(apply, 3, 0)
+            self.panels[head] = (score, target, stop, apply)
+            footer.addWidget(panel, 1)
+        self.long, self.short = (self.panels[h][0] for h in ("long", "short"))
         outer.addLayout(footer)
         self.source.currentIndexChanged.connect(self.switch_source)
         self.instrument.activated.connect(self.pick_instrument)
@@ -310,6 +474,49 @@ class Window(QMainWindow):
         self.view.load(QUrl.fromLocalFile(str(ASSETS / "index.html")))
         self.boot()
         self.timer.start()
+
+    def toggle_chart(self):
+        if self.companion is None:
+            self.companion = SecondChart(self)
+            self.chart_row.addWidget(self.companion, 1)
+            self.timer.timeout.connect(self.companion.fetch)
+            visible = True
+        else:
+            visible = self.companion.isHidden()
+        self.companion.setVisible(visible)
+        if visible:
+            self.companion.reset()
+        self.add_chart.setText("−" if visible else "+")
+        self.add_chart.setToolTip(
+            "Close the second chart" if visible else "Open a second chart"
+        )
+
+    def send_levels(self):
+        payload = json.dumps(self.applied)
+        for chart in (self, self.companion):
+            if chart and chart.web_ready:
+                chart.viewport.levels.emit(payload)
+
+    def apply_levels(self, head):
+        if head in self.available_levels:
+            self.applied[head] = self.available_levels[head]
+            self.send_levels()
+
+    def display_scores(self, score, levels):
+        self.available_levels = {}
+        for head, (field, target, stop, button) in self.panels.items():
+            val = score["scores"].get(head) if score else None
+            field.setText(f"{val:.1%}" if val is not None else "—")
+            field.setToolTip(
+                "Uncalibrated model score"
+                + (f" · DIB #{score['idx']}" if score else "")
+            )
+            pair = levels.get(head) if levels and val is not None else None
+            for widget, key in ((target, "tp"), (stop, "sl")):
+                widget.setText("$" + format(pair[key], ".10g") if pair else "—")
+            button.setEnabled(bool(pair))
+            if pair:
+                self.available_levels[head] = pair
 
     def renderer_lost(self, *args):
         self.web_ready = False
@@ -334,6 +541,7 @@ class Window(QMainWindow):
         self.last_state = {}
         self.error_text = ""
         self.pending.clear()
+        self.auto_live = self.mode == "live"
         self.buffer = bytearray()
         self.reset()
         self.show_roster()
@@ -487,7 +695,12 @@ class Window(QMainWindow):
             return
         self.show_roster()
         if self.mode == "live":
-            self.request("connect")
+            self.request("connect", lambda _: self.auto_enable())
+
+    def auto_enable(self):
+        if self.auto_live and self.selected and self.symbol in self.roster:
+            self.auto_live = False
+            self.request("enable", lambda _: self.fetch())
 
     def show_roster(self):
         trained = (self.selected or {}).get("assets", ())
@@ -605,6 +818,7 @@ class Window(QMainWindow):
                 return
             self.selected = s
             self.preferred = (s["condition"], s["cfg"])
+            self.auto_enable()
             self.show_roster()
             self.reset()
             self.fetch()
@@ -674,13 +888,21 @@ class Window(QMainWindow):
         self.chart_key = None
         self.signal_cursor = None
         self.last_score = None
-        self.long.setText("—")
-        self.short.setText("—")
-        self.long.setVisible(self.condition.currentData() != "short")
-        self.short.setVisible(self.condition.currentData() != "long")
+        self.display_scores(None, None)
+        identity = (
+            self.symbol,
+            self.mode,
+            self.version,
+            self.backend_ready,
+            self.next_session,
+        )
+        if self.panel_identity != identity:
+            self.panel_identity = identity
+            self.applied.clear()
+            self.send_levels()
+            if self.companion:
+                self.companion.reset()
         axis = self.axis.currentData()
-        for score, caption in self.score_titles.items():
-            caption.setVisible(not score.isHidden())
         period = self.period.currentText()
         self.heading.setText(
             self.symbol
@@ -694,6 +916,7 @@ class Window(QMainWindow):
                         epoch=self.epoch,
                         axis=axis,
                         style=self.style_name,
+                        levels=self.applied,
                         seconds=INTERVALS.get(self.period.currentData(), 60),
                     )
                 )
@@ -715,6 +938,7 @@ class Window(QMainWindow):
         self.request("marker_page", receive, token=token)
 
     def toggle_signals(self):
+        self.auto_live = False
         version = self.version
         self.loading = True
         self.toggle.setEnabled(False)
@@ -761,6 +985,7 @@ class Window(QMainWindow):
             if (self.generation and self.generation != s["generation"]) or (
                 previous.get("verified") and not s["verified"]
             ):
+                self.panel_identity = None
                 self.reset()
                 return
             self.generation = s["generation"]
@@ -788,6 +1013,8 @@ class Window(QMainWindow):
             error = s["error"] or data["chart_error"] or self.error_text
             if error:
                 status = error
+            elif s.get("history"):
+                status = s["history"]
             elif self.mode == "live" and not s["fresh"]:
                 status = "Waiting for fresh public trades"
             elif not s["verified"]:
@@ -805,6 +1032,8 @@ class Window(QMainWindow):
             self.recover.setVisible(
                 self.mode == "live" and s["sequence"] in ("recovering", "quarantined")
             )
+            if s.get("history_notice"):
+                status += " · " + s["history_notice"]
             self.status.setText(status)
             self.status.setToolTip(status)
             if kind == "latest" and data["bars"]:
@@ -821,13 +1050,8 @@ class Window(QMainWindow):
             if data.get("more_signals"):
                 self.marker_page(epoch, data["more_signals"])
             show = self.last_score if s["ready"] and self.selected else None
-            for w, h in ((self.long, "long"), (self.short, "short")):
-                val = show["scores"].get(h) if show else None
-                w.setText(f"{val:.5f}" if val is not None else "—")
-                w.setToolTip(
-                    "Uncalibrated predictive score"
-                    + (f" · DIB #{show['idx']} · {show['origin']}" if show else "")
-                )
+            if kind == "latest":
+                self.display_scores(show, data.get("levels"))
             self.viewport.frame.emit(
                 json.dumps(
                     dict(
@@ -865,7 +1089,7 @@ def main():
     app.setStyle("Fusion")
     app.setFont(QFont("Segoe UI", 10))
     app.setStyleSheet((ASSETS / "window.qss").read_text())
-    window = Window(args.state, args.bundle)
+    window = Window(args.state, args.bundle, mode="live")
     window.show()
     return app.exec()
 

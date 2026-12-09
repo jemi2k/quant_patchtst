@@ -36,3 +36,13 @@ test('time markers group by available head, respect UTC boundary, never snap acr
     assert.equal(run("glyphs.get('long-120')[0].idx"),97);
     assert.equal(run("markerKey(decisions.get(3))"),null);
 });
+
+test('long and short applied levels coexist and a new pair replaces only the selected values',()=>{
+    const run=renderer();
+    run(`const visible = new Set(); L.LineStyle={Solid:0,Dashed:2};
+         series={createPriceLine:o=>{visible.add(o);return o},removePriceLine:o=>visible.delete(o)};
+         drawLevels({long:{tp:110,sl:95}});
+         drawLevels({long:{tp:110,sl:95}, short:{tp:90,sl:105}});`);
+    assert.equal(run("Array.from(visible,x=>x.title+':'+x.price).join()"),'LONG TP:110,LONG SL:95,SHORT TP:90,SHORT SL:105');
+    assert.equal(run('percent(.29)'),'29.0%');
+});

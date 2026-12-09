@@ -9,3 +9,7 @@ QComboBox {padding-right:20px} QComboBox QLineEdit {background:transparent;borde
 QPushButton:hover,QComboBox:hover {border-color:#60828c} QPushButton:checked {background:#304752;color:#edf8f8;border-color:#618592}
 QPushButton#action {background:#92dac7;color:#102722;font-weight:700;padding:9px 18px}
 QPushButton:disabled,QComboBox:disabled {color:#8a9aa6} QPushButton#action:disabled {background:#384a50;color:#abb9bc}
+QGroupBox {border:1px solid #364653;border-radius:5px;margin-top:8px;padding:7px 9px 3px}
+QGroupBox::title {subcontrol-origin:margin;left:10px;padding:0 4px;font-weight:600}
+QGroupBox#longPanel::title {color:#74ceae}
+QGroupBox#shortPanel::title {color:#eb979a}
