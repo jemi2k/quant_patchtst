@@ -5,11 +5,13 @@ import asyncio
 import json
 import math
 import os
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 import time
 
 import aiohttp
-import numpy as np
+from quant_patchtst.inference import ModelCatalog
 
 from .. import archive
 from ..backend import Service, serve
@@ -19,6 +21,7 @@ from ..store import digest, now, wire
 from ..worker import Worker
 from .recording import Recording
 from .history import warm_history
+from .signals import decision_window, finish, pending, update_event
 from quant_patchtst.training.common import ref
 
 INTERVALS = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600}
@@ -67,12 +70,22 @@ class ChartService(Service):
         self.asset = symbol or archive.example()["asset"]
         super().__init__(Path(root) / digest(self.asset)[:24], mode, [self.asset])
         self.selected = None
-        self.enabled = False
         self.recording = None
-        self.playing = False
+        self.event = self.predictor = self.replace_cursor = None
+        self.model_pool = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="chart-model"
+        )
+        self.s.db.execute(
+            "CREATE TABLE IF NOT EXISTS chart_event(id INTEGER PRIMARY KEY, body TEXT NOT NULL)"
+        )
+        # A restarted session never presents an abandoned click as a current setup.
+        previous = self.s.db.execute(
+            "SELECT body FROM chart_event ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        if previous:
+            self.event = json.loads(previous[0])
+            self.retire("interrupted")
         self.history_status = self.history_notice = ""
-        self.level_cache = (None, None)
-        self.arm_live = False
         self.roster = []
         self.s.db.execute("""CREATE INDEX IF NOT EXISTS chart_decision_time ON signal
           (stream,cfg,model,json_extract(body,'$.decision_time'))""")
@@ -143,86 +156,173 @@ class ChartService(Service):
                     self.history_notice = ""
                     with self.s.db:
                         self.s.put("model", None)
-                    self.arm_live = self.enabled
                     await warm_history(self)
                     continue
                 n = await self.background(self.proc.advance)
-                if self.arm_live and self.enabled and self.selected:
-                    cfg = self.selected["cfg"]
-                    state = self.state(cfg)
-                    if state["ready"]:
-                        # Arm synchronously with capture, at the newest completed bar.
-                        # There are no new worker advances between selecting and queuing.
-                        with self.s.db:
-                            self.s.put("model", self.selected)
-                        self.job(self.s.current(self.asset), state["bars"] - 1, "live")
-                        self.arm_live = False
-                scored = await self.background(self.proc.predict)
-                await asyncio.sleep(0 if n or scored else 0.08)
+                self.evaluate()
+                await asyncio.sleep(0 if n else 0.08)
         except Exception as exc:
             self.error = f"Processing suspended: {exc}"
             with self.s.db:
                 self.s.incident("worker", self.error)
 
-    def levels(self, score):
-        sid, cfg, idx = score["generation"], score["cfg"], score["idx"]
-        cache_key = (sid, cfg, idx, score["window_sha256"])
-        if self.level_cache[0] == cache_key:
-            return self.level_cache[1]
-        next_id = score["last_agg_id"] + 1
-        if self.recording:
-            pos = next_id - self.recording.first
-            if not 0 <= pos <= self.recording.cursor:
-                return None
-            entry, stamp = (
-                float(self.recording.prices[pos]),
-                int(self.recording.times[pos]),
+    def save_event(self):
+        if self.event:
+            self.s.db.execute(
+                "UPDATE chart_event SET body=? WHERE id=?",
+                (wire(self.event), self.event["id"]),
             )
-        else:
-            r = self.s.db.execute(
-                "SELECT * FROM tape WHERE stream=? AND a=?", (sid, next_id)
-            ).fetchone()
-            if r is None:
-                return None
-            if digest(wire(tuple(r)[:-1])) != r["sha"]:
-                raise ValueError("Damaged entry execution")
-            stamp, price, *_ = json.loads(r["signature"])
-            entry = float(price)
-        if stamp < score["decision_time"]:
-            raise ValueError("Entry execution precedes decision")
-        rows = self.s.db.execute(
-            "SELECT idx,body,sha FROM bar WHERE stream=? AND cfg=? "
-            "AND idx BETWEEN ? AND ? ORDER BY idx",
-            (sid, cfg, idx - 95, idx),
-        ).fetchall()
-        if (
-            len(rows) != 96
-            or digest(wire([r["sha"] for r in rows])) != score["window_sha256"]
-        ):
-            raise ValueError("Decision window identity mismatch")
-        logs = []
-        for i, r in enumerate(rows, idx - 95):
-            if r["idx"] != i or digest(r["body"]) != r["sha"]:
-                raise ValueError("Damaged decision window")
-            logs.append(math.log(json.loads(r["body"])["close"]))
-        labels = ref("data_engine.labels")
-        conf = labels.APPROVED_CONFIG
-        # Match iter_labels and _advance, without consuming future outcomes.
-        returns = np.diff(logs[-(conf.volatility_window + 1) :])
-        weights = np.exp2(
-            -np.arange(conf.volatility_window - 1, -1, -1) / conf.volatility_halflife
-        )
-        weights /= weights.sum()
-        sigma = float(np.sqrt(np.dot(weights, returns * returns)))
+
+    def retire(self, reason):
+        if self.event:
+            finish(self.event, reason)
+            with self.s.db:
+                self.save_event()
+            self.event = None
+
+    def evaluate(self):
+        if self.event is None or not pending(self.event):
+            return
         try:
-            st, ls, ss, lt = (entry * math.exp(k * sigma) for k in (-2, -1, 1, 2))
-        except OverflowError:
-            return None
-        if not (0 < st < ls < entry < ss < lt and math.isfinite(lt)):
-            return None
-        result = {"long": {"tp": lt, "sl": ls}, "short": {"tp": st, "sl": ss}}
-        self.level_cache = (cache_key, result)
-        return result
+            changed = update_event(
+                self,
+                self.s.current(self.asset),
+                self.event,
+                through=self.replace_cursor,
+            )
+        except (ValueError, ArithmeticError, KeyError) as exc:
+            # Invalid evaluation evidence ends this setup. Capture and DIB advancement continue.
+            finish(self.event, "data_gap")
+            with self.s.db:
+                self.s.incident(
+                    self.asset, f"Signal {self.event['id']} suspended: {exc}"
+                )
+            changed = True
+        if changed:
+            with self.s.db:
+                self.save_event()
+
+    async def generate(self):
+        try:
+            return await self.new_decision()
+        finally:
+            self.replace_cursor = None
+
+    async def new_decision(self):
+        spec = self.selected
+        if not spec:
+            raise ValueError("Choose a model before generating a signal")
+        state = self.state(spec["cfg"])
+        if (
+            not state["verified"]
+            or not (self.recording or state["fresh"])
+            or state["bars"] < 96
+        ):
+            raise ValueError(
+                "Waiting for 96 verified completed bars and current trades"
+            )
+        row = self.s.current(self.asset)
+        accepted = now()
+        cursor = row["first"] + self.recording.cursor if self.recording else row["last"]
+        self.replace_cursor = cursor
+        if self.recording:
+            stamp = int(self.recording.times[self.recording.cursor])
+        else:
+            stamp = self.s.db.execute(
+                "SELECT t FROM tape WHERE stream=? AND a=?", (row["id"], cursor)
+            ).fetchone()[0]
+            # Pin the click watermark even if the DIB worker is finishing a capture batch.
+            until = time.monotonic() + 3
+            while self.proc.offset.get(row["id"], 0) <= cursor - row["first"]:
+                if time.monotonic() >= until:
+                    raise ValueError(
+                        "DIB worker is catching up. Generate again when ready."
+                    )
+                await asyncio.sleep(0.02)
+                current = self.s.current(self.asset)
+                if current["id"] != row["id"] or current["status"] != "verified":
+                    raise ValueError("Market continuity changed during the decision")
+        found = self.s.db.execute(
+            "SELECT idx FROM bar WHERE stream=? AND cfg=? AND json_extract(body,'$.last_ordinal')<=? "
+            "ORDER BY idx DESC LIMIT 1",
+            (row["id"], spec["cfg"], cursor - row["first"]),
+        ).fetchone()
+        if not found or found[0] < 95:
+            raise ValueError("A complete 96-bar window is required")
+        idx = found[0]
+        closes, meta, info, sigma = decision_window(self.s.db, row, spec["cfg"], idx)
+        # Resolve the previous setup exactly through the click boundary before replacing it.
+        if self.event and pending(self.event):
+            while update_event(
+                self, self.s.current(self.asset), self.event, through=cursor
+            ):
+                pass
+        pred = await self.infer(
+            self.predictor.predict_from_closes, closes=closes, metadata=meta
+        )
+        current = self.s.current(self.asset)
+        if current["id"] != row["id"] or current["status"] != "verified" or self.error:
+            raise ValueError("Market continuity changed during inference")
+        score = dict(
+            **info,
+            asset=self.asset,
+            generation=row["id"],
+            cfg=spec["cfg"],
+            idx=idx,
+            decision_time=meta["decision_time"],
+            computed_time=now(),
+            model_id=pred.model_id,
+            weight_sha256=spec["weight"],
+            bundle_sha256=spec["sha256"],
+            device=spec["device"],
+            origin="archive" if self.recording else "live",
+            quality="continuous",
+            logits={k: float(v[0]) for k, v in pred.logits.items()},
+            scores={k: float(v[0]) for k, v in pred.scores.items()},
+        )
+        event = dict(
+            score=score,
+            accepted_time=accepted,
+            decision_agg_id=cursor,
+            cursor=cursor,
+            cursor_time=stamp,
+            sigma=sigma,
+            deadline_bar=idx + ref("data_engine.labels").APPROVED_CONFIG.horizon_bars,
+            entry_id=None,
+            entry_time=None,
+            entry=None,
+            heads={h: dict(status="waiting") for h in score["scores"]},
+        )
+        self.replace_cursor = None
+        self.retire("replaced")
+        with self.s.db:
+            event["id"] = self.s.db.execute(
+                "INSERT INTO chart_event(body) VALUES('{}')"
+            ).lastrowid
+            self.event = event
+            self.save_event()
+            # Distinct clicks share a decision-bar marker if the input window is identical.
+            key = digest(wire([spec["sha256"], spec["weight"]]))
+            self.s.db.execute(
+                "INSERT OR IGNORE INTO signal VALUES(?,?,?,?,?)",
+                (row["id"], spec["cfg"], idx, key, wire(score)),
+            )
+        self.evaluate()
+        return event
+
+    async def infer(self, function, *args, **kwargs):
+        return await asyncio.get_running_loop().run_in_executor(
+            self.model_pool, partial(function, *args, **kwargs)
+        )
+
+    def load_predictor(self, spec):
+        catalog = ModelCatalog.open(spec["bundle"], expected_sha256=spec["sha256"])
+        predictor = catalog.load(
+            dib_config=spec["cfg"], condition=spec["condition"], device=spec["device"]
+        )
+        if predictor.metadata["export_sha256"] != spec["weight"]:
+            raise ValueError("Model weight identity changed")
+        return predictor
 
     async def discover(self):
         if self.mode == "archive":
@@ -256,37 +356,12 @@ class ChartService(Service):
         ).fetchone()[0]
         return -1 if v is None else v
 
-    def job(self, row, idx, origin):
-        if idx < 95 or not row or row["status"] != "verified" or not self.selected:
-            return
-        spec = self.selected
-        key = (
-            row["id"],
-            spec["cfg"],
-            idx,
-            digest(wire([spec["sha256"], spec["weight"]])),
-        )
-        with self.s.db:
-            self.s.db.execute(
-                """INSERT OR IGNORE INTO job SELECT ?,?,?,?,?,?
-                WHERE NOT EXISTS(SELECT 1 FROM signal WHERE stream=? AND cfg=? AND idx=? AND model=?)""",
-                (*key, wire(spec), origin, *key),
-            )
-
     async def replay(self):
         try:
             r = self.recording
             while self.running:
-                if self.playing and r.cursor < len(r.times) - 1:
-                    prev = r.cursor
-                    r.cursor = min(prev + 512, len(r.times) - 1)
-                    if self.enabled:
-                        row = self.s.current(self.asset)
-                        for b in r.bars[self.selected["cfg"]]:
-                            if prev < b["last_ordinal"] <= r.cursor:
-                                self.job(row, b["idx"], "archive")
-                if self.enabled:
-                    await self.background(self.proc.predict)
+                r.cursor = min(r.cursor + 64, len(r.times) - 1)
+                self.evaluate()
                 await asyncio.sleep(0.24)
         except Exception as exc:
             self.error = "Replay suspended: " + str(exc)
@@ -341,7 +416,6 @@ class ChartService(Service):
             caught_up=caught_up,
             ready=ready,
             bars=idx + 1,
-            enabled=self.enabled,
             history=self.history_status,
             history_notice=self.history_notice,
             error=error or reason,
@@ -389,37 +463,20 @@ class ChartService(Service):
         if op == "configs":
             return self.proc.worker.info["configs"]
         if op == "select":
-            self.arm_live = False
-            self.enabled = False
-            await self.background(self.disable)
-            self.selected = None
-            spec = await self.background(
+            self.retire("model_changed")
+            self.selected = self.predictor = None
+            spec = await self.infer(
                 selection, m["path"], m["cfg"], m["condition"], m["device"]
             )
-            await self.background(self.proc.model, spec)
+            self.predictor = await self.infer(self.load_predictor, spec)
             self.selected = spec
             return spec
-        if op in ("enable", "disable"):
-            self.enabled = False
-            await self.background(self.disable)
-            if op == "enable":
-                if not self.selected or self.error:
-                    raise ValueError(self.error or "Select a model")
-                cfg = self.selected["cfg"]
-                if self.mode == "live":
-                    if self.asset not in self.roster:
-                        raise ValueError("Awaiting verified instrument metadata")
-                    self.arm_live = True
-                self.enabled = True
-                self.playing = True
-                row = self.s.current(self.asset)
-                if self.state(cfg)["ready"]:
-                    self.job(
-                        row,
-                        self.latest_index(cfg, row),
-                        "archive" if self.recording else "live",
-                    )
+        if op == "clear_selection":
+            self.retire("model_changed")
+            self.selected = self.predictor = None
             return {}
+        if op == "generate":
+            return await self.generate()
         if op in ("frame", "second_frame"):
             cfg, mode = m["cfg"], m["axis"]
             if cfg not in self.proc.worker.info["configs"] or mode not in (
@@ -435,6 +492,8 @@ class ChartService(Service):
             bars = []
             chart_error = None
             if mode == "dib":
+                stream = self.s.current(self.asset)
+                stream_first = stream["first"] if stream else None
                 lower = after if after is not None else 0
                 upper = min(last, before - 1) if before is not None else last
                 ordering = "ASC" if after is not None else "DESC"
@@ -451,6 +510,8 @@ class ChartService(Service):
                         dict(
                             time=idx,
                             utc=b["close_time"],
+                            first_agg_id=stream_first + b["first_ordinal"],
+                            last_agg_id=stream_first + b["last_ordinal"],
                             **{k: b[k] for k in ("open", "high", "low", "close")},
                         )
                     )
@@ -467,7 +528,7 @@ class ChartService(Service):
             # Viewport history and delayed inference completions are separate keyset queries.
             signals = {}
             cursor = m.get("signal_cursor")
-            latest = more = None
+            more = None
             if self.selected and self.selected["cfg"] == cfg and state["verified"]:
                 key = digest(wire([self.selected["sha256"], self.selected["weight"]]))
                 identity = (sid, cfg, key)
@@ -489,21 +550,17 @@ class ChartService(Service):
                 ):
                     signals[i] = dict(record=i, **json.loads(body))
                     cursor = i
-                row = self.s.db.execute(
-                    """SELECT body FROM signal WHERE stream=? AND cfg=?
-                        AND model=? AND idx<=? ORDER BY idx DESC LIMIT 1""",
-                    (*identity, last),
-                ).fetchone()
-                latest = json.loads(row[0]) if row else None
             return dict(
                 state=state,
                 bars=bars,
                 signals=list(signals.values()),
                 chart_error=chart_error,
                 signal_cursor=cursor,
-                last_score=latest,
-                levels=self.levels(latest)
-                if latest and state["ready"] and op == "frame"
+                event=self.event
+                if state["verified"]
+                and self.event
+                and self.event["score"]["generation"] == sid
+                and self.event["score"]["cfg"] == cfg
                 else None,
                 more_signals=more,
             )
@@ -513,6 +570,7 @@ class ChartService(Service):
                 raise ValueError("Stream generation changed")
             if row["status"] not in ("recovering", "quarantined"):
                 raise ValueError("Current stream is healthy")
+            self.retire("data_gap")
             return await super().command(dict(op=op, asset=self.asset))
         if op in ("models", "shutdown"):
             return await super().command(m)
@@ -520,8 +578,11 @@ class ChartService(Service):
 
     async def close(self):
         try:
+            self.evaluate()
+            self.retire("interrupted")
             await super().close()
         finally:
+            self.model_pool.shutdown(wait=True)
             if self.http:
                 await self.http.close()
 

@@ -19,7 +19,7 @@ from quant_patchtst.inference._release import FINAL_V1_SHA256
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 VERSION = "0.4.1-rc2"
-CHART_VERSION = "0.5.0-rc2"
+CHART_VERSION = "0.5.0-rc3"
 CHART_ADDON_HASH = "67548f6db11f4e1b7e4b6efd9c3fc2e8d275188a7b2feac388961128572a6955"
 
 def add_webengine(wheel, site):

@@ -143,6 +143,10 @@ class RecordedChartTests(unittest.IsolatedAsyncioTestCase):
                         "dynema28k": 5,
                     },
                 )
+                start = s.recording.cursor
+                await asyncio.sleep(0.26)
+                self.assertGreater(s.recording.cursor, start)
+                self.assertIsNone(s.event)
                 for model in await s.command(
                     dict(op="models", path=str(root / "pretrained/final-v1"))
                 ):
@@ -165,15 +169,8 @@ class RecordedChartTests(unittest.IsolatedAsyncioTestCase):
                             path=str(root / "pretrained/final-v1"),
                         )
                     )
-                    await s.command(dict(op="enable"))
-                    for _ in range(100):
-                        frame = await s.command(
-                            dict(op="frame", cfg="fixed5k", axis="dib")
-                        )
-                        if frame["last_score"]:
-                            break
-                        await asyncio.sleep(0.02)
-                    score = frame["last_score"]
+                    event = await s.command(dict(op="generate"))
+                    score = event["score"]
                     self.assertIsNotNone(score)
                     self.assertEqual(
                         set(score["scores"]),
@@ -188,10 +185,19 @@ class RecordedChartTests(unittest.IsolatedAsyncioTestCase):
                         self.assertAlmostEqual(
                             score["scores"]["long"], 0.2949832674, places=5
                         )
-                    await s.command(dict(op="disable"))
-                    self.assertFalse(s.enabled)
-                    await s.command(dict(op="enable"))
-                    await s.background(s.proc.predict)
+                    await asyncio.sleep(0.26)
+                    again = await s.command(dict(op="generate"))
+                    self.assertNotEqual(again["id"], event["id"])
+                    self.assertGreater(
+                        again["decision_agg_id"], event["decision_agg_id"]
+                    )
+                    self.assertEqual(
+                        again["score"]["window_sha256"], score["window_sha256"]
+                    )
+                    self.assertTrue(
+                        again["entry_id"] is None
+                        or again["entry_id"] == again["decision_agg_id"] + 1
+                    )
                     self.assertEqual(
                         s.s.db.execute(
                             "SELECT count(*) FROM signal WHERE idx=95 AND model=?",
@@ -207,7 +213,7 @@ class RecordedChartTests(unittest.IsolatedAsyncioTestCase):
                     s.s.pause(s.asset, "test gap", True)
                 f = await s.command(dict(op="frame", cfg="fixed5k", axis="dib"))
                 self.assertFalse(f["state"]["ready"])
-                self.assertIsNone(f["last_score"])
+                self.assertIsNone(f["event"])
                 self.assertFalse(f["signals"])
             finally:
                 await s.close()

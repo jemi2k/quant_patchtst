@@ -138,8 +138,9 @@ def qualify(bundle, output, screenshot=None, custom=None, cuda=False):
                 )
                 < 0.1
             )
+            first_event = window.active_id
             window.toggle.click()
-            wait(app, lambda: not window.enabled, "Stop signals")
+            wait(app, lambda: window.active_id and window.active_id != first_event, "Regenerate setup")
             window.axis.setCurrentIndex(window.axis.findData("time"))
             for interval in ("1m", "5m", "15m", "1h"):
                 window.period.setCurrentIndex(window.period.findData(interval))

@@ -11,6 +11,11 @@ from data_engine.labels import APPROVED_CONFIG, TradeBar, iter_labels
 from quant_patchtst.workstation.store import digest, wire
 from quant_patchtst.workstation.windows.history import warm_history
 from quant_patchtst.workstation.windows.service import ChartService
+from quant_patchtst.workstation.windows.signals import (
+    decision_window,
+    update_event,
+    advance_event,
+)
 
 
 class ChartCandidateTests(unittest.IsolatedAsyncioTestCase):
@@ -92,33 +97,70 @@ class ChartCandidateTests(unittest.IsolatedAsyncioTestCase):
                 s.recording = SimpleNamespace(
                     first=0, cursor=95, prices=prices, times=times
                 )
-                hashes = []
                 with s.s.db:
                     for i, p in enumerate(prices[:96]):
-                        body = wire(dict(close=p))
-                        hashes.append(digest(body))
+                        body = wire(
+                            dict(
+                                idx=i,
+                                num_trades=1,
+                                close=p,
+                                first_ordinal=i,
+                                last_ordinal=i,
+                                open_time=int(times[i]),
+                                close_time=int(times[i]),
+                            )
+                        )
                         s.s.db.execute(
                             "INSERT INTO bar VALUES(?,?,?,?,?)",
-                            ("r", "fixed5k", i, body, hashes[-1]),
+                            ("r", "fixed5k", i, body, digest(body)),
                         )
-                score = dict(
-                    generation="r",
-                    cfg="fixed5k",
-                    idx=95,
-                    last_agg_id=95,
-                    decision_time=95,
-                    window_sha256=digest(wire(hashes)),
+                row = dict(id="r", asset=s.asset, first=0, status="verified")
+                *_, sigma = decision_window(s.s.db, row, "fixed5k", 95)
+                e = dict(
+                    score=dict(generation="r", cfg="fixed5k"),
+                    sigma=sigma,
+                    entry_id=None,
+                    cursor=95,
+                    cursor_time=95,
+                    deadline_bar=103,
+                    heads={k: dict(status="waiting") for k in ("long", "short")},
                 )
-                self.assertIsNone(s.levels(score))
+                self.assertFalse(update_event(s, row, e))
                 s.recording.cursor = 96
-                levels = s.levels(score)
-                for head in ("long", "short"):
-                    self.assertEqual(
-                        levels[head],
-                        dict(
-                            tp=target[head + "_target_price"],
-                            sl=target[head + "_stop_price"],
-                        ),
-                    )
+                self.assertTrue(update_event(s, row, e))
+                self.assertEqual(e["entry_id"], 96)
+                for h, result in e["heads"].items():
+                    self.assertEqual(result["tp"], target[h + "_target_price"])
+                    self.assertEqual(result["sl"], target[h + "_stop_price"])
+                    self.assertEqual(result["status"], "recording_end")
             finally:
                 await s.close()
+
+    def test_first_touch_and_inclusive_deadline_per_head(self):
+        e = dict(
+            cursor=20,
+            cursor_time=80,
+            entry_id=None,
+            sigma=0.1,
+            heads={k: dict(status="waiting") for k in ("long", "short")},
+        )
+        advance_event(e, [(21, 80, 100)], 25)
+        # A short stop can resolve independently while long remains active.
+        advance_event(e, [(22, 80, e["heads"]["short"]["sl"]), (23, 81, 100)], 25)
+        self.assertEqual(e["heads"]["short"]["end_id"], 22)
+        self.assertEqual(e["heads"]["long"]["status"], "active")
+        advance_event(
+            e, [(24, 82, 100), (25, 82, e["heads"]["long"]["tp"]), (26, 82, 1)], 25
+        )
+        self.assertEqual(e["heads"]["long"]["status"], "target")
+        self.assertEqual(e["heads"]["long"]["end_id"], 25)
+        e = dict(
+            cursor=20,
+            cursor_time=80,
+            entry_id=None,
+            sigma=0.1,
+            heads={"short": dict(status="waiting")},
+        )
+        advance_event(e, [(21, 80, 100), (22, 81, 100), (23, 81, 50)], 22)
+        self.assertEqual(e["heads"]["short"]["status"], "expiry")
+        self.assertEqual(e["heads"]["short"]["end_id"], 22)

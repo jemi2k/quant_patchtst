@@ -108,7 +108,7 @@ async def warm_history(service):
                 )
             right = rows[0]
             if current["last"] - start + 1 >= next_probe:
-                cfg = (service.selected or {}).get("cfg", "fixed5k")
+                cfg = "fixed5k"  # Stable startup anchor regardless of model selection.
                 if await service.background(
                     enough_history, service.path, service.proc.worker, sid, cfg
                 ):

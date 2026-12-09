@@ -270,6 +270,7 @@ class SecondChart(QWidget):
                         epoch=epoch,
                         kind=kind,
                         bars=data["bars"],
+                        lastIdx=data["state"]["bars"] - 1,
                         signals=data["signals"],
                     )
                 )
@@ -311,6 +312,7 @@ class Window(QMainWindow):
         self.mode = mode
         self.companion = None
         self.applied = {}
+        self.active_id = None
         self.available_levels = {}
         self.panel_identity = None
         self.proc = None
@@ -321,9 +323,7 @@ class Window(QMainWindow):
         self.roster = []
         self.configs = []
         self.selected = None
-        self.web_ready = self.backend_ready = self.loading = self.enabled = (
-            self.closing
-        ) = False
+        self.web_ready = self.backend_ready = self.loading = self.closing = False
         self.next_session = None
         self.chart_key = self.signal_cursor = self.last_score = self.generation = None
         self.style_name = "Candles"
@@ -441,9 +441,14 @@ class Window(QMainWindow):
             grid = QGridLayout(panel)
             grid.setVerticalSpacing(2)
             score = label("—", head + "Score")
-            target, stop = label("—"), label("—")
+            entry, target, stop = label("—"), label("—"), label("—")
             for i, (title, field) in enumerate(
-                (("Model Score", score), ("Take Profit", target), ("Stop Loss", stop))
+                (
+                    ("Model Score", score),
+                    ("Entry Price", entry),
+                    ("Take Profit", target),
+                    ("Stop Loss", stop),
+                )
             ):
                 grid.addWidget(label(title, "caption"), i, 0)
                 grid.addWidget(field, i, 1, Qt.AlignmentFlag.AlignRight)
@@ -453,8 +458,10 @@ class Window(QMainWindow):
             apply.clicked.connect(
                 lambda checked=False, side=head: self.apply_levels(side)
             )
-            grid.addWidget(apply, 3, 0)
-            self.panels[head] = (score, target, stop, apply)
+            outcome = label("", "caption")
+            grid.addWidget(apply, 4, 0)
+            grid.addWidget(outcome, 4, 1, Qt.AlignmentFlag.AlignRight)
+            self.panels[head] = (score, entry, target, stop, apply, outcome)
             footer.addWidget(panel, 1)
         self.long, self.short = (self.panels[h][0] for h in ("long", "short"))
         outer.addLayout(footer)
@@ -467,7 +474,7 @@ class Window(QMainWindow):
         self.condition.currentIndexChanged.connect(self.choose_condition)
         self.model_cfg.currentIndexChanged.connect(self.choose_cfg)
         self.device.currentIndexChanged.connect(self.load_model)
-        self.toggle.clicked.connect(self.toggle_signals)
+        self.toggle.clicked.connect(self.generate_signal)
         self.timer = QTimer(self)
         self.timer.setInterval(450)
         self.timer.timeout.connect(self.fetch)
@@ -498,25 +505,64 @@ class Window(QMainWindow):
                 chart.viewport.levels.emit(payload)
 
     def apply_levels(self, head):
-        if head in self.available_levels:
+        if head in self.applied:
+            del self.applied[head]
+        elif head in self.available_levels:
             self.applied[head] = self.available_levels[head]
-            self.send_levels()
+        self.panels[head][4].setText(
+            ("HIDE " if head in self.applied else "APPLY ") + head.upper()
+        )
+        self.send_levels()
 
-    def display_scores(self, score, levels):
-        self.available_levels = {}
-        for head, (field, target, stop, button) in self.panels.items():
-            val = score["scores"].get(head) if score else None
+    def display_event(self, event):
+        previous = self.applied.copy()
+        new_id = event["id"] if event else None
+        if new_id != self.active_id:
+            self.applied.clear()
+        self.active_id = new_id
+        self.available_levels.clear()
+        self.last_score = event["score"] if event else None
+        descriptions = {
+            "waiting": "Awaiting entry",
+            "active": "Active",
+            "target": "Take profit reached",
+            "stop": "Stop loss reached",
+            "expiry": "Expired · 8 bars",
+            "recording_end": "Recording ended",
+            "data_gap": "Data gap",
+            "invalid_barriers": "Invalid price levels",
+            "no_entry": "No entry",
+        }
+        for head, (field, entry, target, stop, button, outcome) in self.panels.items():
+            h = event["heads"].get(head) if event else None
+            val = self.last_score["scores"].get(head) if h else None
             field.setText(f"{val:.1%}" if val is not None else "—")
             field.setToolTip(
                 "Uncalibrated model score"
-                + (f" · DIB #{score['idx']}" if score else "")
+                + (f" · DIB #{self.last_score['idx']}" if h else "")
             )
-            pair = levels.get(head) if levels and val is not None else None
-            for widget, key in ((target, "tp"), (stop, "sl")):
-                widget.setText("$" + format(pair[key], ".10g") if pair else "—")
-            button.setEnabled(bool(pair))
-            if pair:
+            active = bool(h and h["status"] == "active")
+            pair = {}
+            if active:
+                pair = dict(
+                    entry=event["entry"],
+                    entry_time=event["entry_time"],
+                    entry_id=event["entry_id"],
+                    tp=h["tp"],
+                    sl=h["sl"],
+                )
                 self.available_levels[head] = pair
+            else:
+                self.applied.pop(head, None)
+            for widget, key in ((entry, "entry"), (target, "tp"), (stop, "sl")):
+                widget.setText("$" + format(pair[key], ".10g") if active else "—")
+            button.setEnabled(active)
+            button.setText(
+                ("HIDE " if head in self.applied else "APPLY ") + head.upper()
+            )
+            outcome.setText(descriptions.get(h["status"], h["status"]) if h else "")
+        if previous != self.applied:
+            self.send_levels()
 
     def renderer_lost(self, *args):
         self.web_ready = False
@@ -536,12 +582,10 @@ class Window(QMainWindow):
         self.models = []
         self.configs = []
         self.selected = None
-        self.enabled = False
         self.loading = False
         self.last_state = {}
         self.error_text = ""
         self.pending.clear()
-        self.auto_live = self.mode == "live"
         self.buffer = bytearray()
         self.reset()
         self.show_roster()
@@ -695,12 +739,7 @@ class Window(QMainWindow):
             return
         self.show_roster()
         if self.mode == "live":
-            self.request("connect", lambda _: self.auto_enable())
-
-    def auto_enable(self):
-        if self.auto_live and self.selected and self.symbol in self.roster:
-            self.auto_live = False
-            self.request("enable", lambda _: self.fetch())
+            self.request("connect")
 
     def show_roster(self):
         trained = (self.selected or {}).get("assets", ())
@@ -760,10 +799,9 @@ class Window(QMainWindow):
         self.version += 1
         version = self.version
         self.selected = None
-        self.enabled = False
         self.toggle.setEnabled(False)
         self.toggle.setText("GENERATE SIGNALS")
-        self.request("disable")
+        self.request("clear_selection")
         self.models = []
         populate(self.condition, [])
         populate(self.model_cfg, [])
@@ -807,7 +845,6 @@ class Window(QMainWindow):
         version = self.version
         self.selected = None
         self.error_text = ""
-        self.enabled = False
         self.toggle.setText("GENERATE SIGNALS")
         self.toggle.setEnabled(False)
         self.reset()
@@ -818,7 +855,6 @@ class Window(QMainWindow):
                 return
             self.selected = s
             self.preferred = (s["condition"], s["cfg"])
-            self.auto_enable()
             self.show_roster()
             self.reset()
             self.fetch()
@@ -866,9 +902,8 @@ class Window(QMainWindow):
                 self.choose_condition()
             else:
                 self.version += 1
-                self.request("disable")
+                self.request("clear_selection")
                 self.selected = None
-                self.enabled = False
                 self.toggle.setText("GENERATE SIGNALS")
                 self.toggle.setEnabled(False)
                 self.failed(
@@ -887,8 +922,6 @@ class Window(QMainWindow):
         self.generation = None
         self.chart_key = None
         self.signal_cursor = None
-        self.last_score = None
-        self.display_scores(None, None)
         identity = (
             self.symbol,
             self.mode,
@@ -898,6 +931,7 @@ class Window(QMainWindow):
         )
         if self.panel_identity != identity:
             self.panel_identity = identity
+            self.display_event(None)
             self.applied.clear()
             self.send_levels()
             if self.companion:
@@ -937,24 +971,25 @@ class Window(QMainWindow):
 
         self.request("marker_page", receive, token=token)
 
-    def toggle_signals(self):
-        self.auto_live = False
+    def generate_signal(self):
         version = self.version
         self.loading = True
         self.toggle.setEnabled(False)
+        self.display_event(None)
 
-        def done(_):
+        def done(event):
             self.loading = False
             if self.version == version:
-                self.enabled = not self.enabled
                 self.error_text = ""
+                self.display_event(event)
                 self.fetch()
 
         def failed(text):
             self.loading = False
             self.failed(text)
+            self.fetch()
 
-        self.request("disable" if self.enabled else "enable", done, failed)
+        self.request("generate", done, failed)
 
     def fetch(self, kind="latest", key=None):
         cfg = (
@@ -989,15 +1024,15 @@ class Window(QMainWindow):
                 self.reset()
                 return
             self.generation = s["generation"]
-            self.enabled = s["enabled"]
             self.toggle.setEnabled(
                 bool(
                     self.selected
                     and not self.loading
-                    and (self.mode == "archive" or self.roster)
+                    and s["bars"] >= 96
+                    and s["verified"]
+                    and (self.mode == "archive" or s["fresh"])
                 )
             )
-            self.toggle.setText("STOP SIGNALS" if self.enabled else "GENERATE SIGNALS")
             if self.mode == "archive":
                 self.connection.setText("Offline replay")
                 self.origin.setText("RECORDED  ·  BINANCE USD-M")
@@ -1025,8 +1060,8 @@ class Window(QMainWindow):
                 status = "Verifying current DIB history"
             elif not self.selected:
                 status = "Select a compatible model"
-            elif self.enabled:
-                status = "Replay complete" if s["finished"] else "Generating signals"
+            elif s["finished"]:
+                status = "Replay complete"
             else:
                 status = "Ready"
             self.recover.setVisible(
@@ -1040,7 +1075,12 @@ class Window(QMainWindow):
                 self.chart_key = data["bars"][-1]["time"]
             if kind == "latest":
                 self.signal_cursor = data["signal_cursor"]
-                self.last_score = data["last_score"]
+                if not self.loading:
+                    self.display_event(
+                        data.get("event")
+                        if self.selected and (s["fresh"] or self.mode == "archive")
+                        else None
+                    )
             if (
                 self.last_score
                 and self.last_score["origin"] == "catch-up"
@@ -1049,15 +1089,13 @@ class Window(QMainWindow):
                 self.status.setText(status + " · Last score from catch-up")
             if data.get("more_signals"):
                 self.marker_page(epoch, data["more_signals"])
-            show = self.last_score if s["ready"] and self.selected else None
-            if kind == "latest":
-                self.display_scores(show, data.get("levels"))
             self.viewport.frame.emit(
                 json.dumps(
                     dict(
                         epoch=epoch,
                         kind=kind,
                         bars=data["bars"],
+                        lastIdx=data["state"]["bars"] - 1,
                         signals=data["signals"],
                     )
                 )

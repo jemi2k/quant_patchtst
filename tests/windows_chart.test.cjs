@@ -37,12 +37,15 @@ test('time markers group by available head, respect UTC boundary, never snap acr
     assert.equal(run("markerKey(decisions.get(3))"),null);
 });
 
-test('long and short applied levels coexist and a new pair replaces only the selected values',()=>{
+test('applied overlays use execution IDs on DIBs and the entry instant on time charts',()=>{
     const run=renderer();
-    run(`const visible = new Set(); L.LineStyle={Solid:0,Dashed:2};
-         series={createPriceLine:o=>{visible.add(o);return o},removePriceLine:o=>visible.delete(o)};
-         drawLevels({long:{tp:110,sl:95}});
-         drawLevels({long:{tp:110,sl:95}, short:{tp:90,sl:105}});`);
-    assert.equal(run("Array.from(visible,x=>x.title+':'+x.price).join()"),'LONG TP:110,LONG SL:95,SHORT TP:90,SHORT SL:105');
-    assert.equal(run('percent(.29)'),'29.0%');
+    run(`axis='dib'; completedIndex=97; ordered=[{time:96,first_agg_id:9,last_agg_id:10},{time:97,first_agg_id:11,last_agg_id:20}];`);
+    assert.equal(run("entrySlot({entry_id:11})"),1);
+    assert.equal(run("entrySlot({entry_id:21})"),2);
+    run("completedIndex=98");
+    assert.equal(run("entrySlot({entry_id:21})"),null);
+    run("axis='time';seconds=60;ordered=[{time:60}];byKey=new Map([[60,{}]])");
+    assert.equal(run("entrySlot({entry_time:90000})"),.5);
+    assert.equal(run("entrySlot({entry_time:120000})"),null);
+    assert.equal(run("percent(.29)"),'29.0%');
 });
