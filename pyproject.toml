@@ -25,6 +25,7 @@ include = ["quant_patchtst*"]
 
 [tool.setuptools.package-data]
 "quant_patchtst.inference" = ["contract.json"]
+"quant_patchtst.workstation.windows" = ["assets/*"]
 "quant_patchtst.workstation" = ["resources/*.gz", "resources/*.parquet", "resources/*.json"]
 
 [tool.setuptools.data-files]

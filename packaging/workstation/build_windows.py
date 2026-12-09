@@ -19,7 +19,27 @@ from quant_patchtst.inference._release import FINAL_V1_SHA256
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 VERSION = "0.4.1-rc2"
-NAME = f"quant-workstation-{VERSION}-windows-x64"
+CHART_VERSION = "0.5.0-rc1"
+CHART_ADDON_HASH = "67548f6db11f4e1b7e4b6efd9c3fc2e8d275188a7b2feac388961128572a6955"
+
+def add_webengine(wheel, site):
+    """Copy the PySide bindings and the Windows PE dependency closure used by the chart."""
+    if sha(wheel) != CHART_ADDON_HASH:
+        raise ValueError("Windows Qt Addons wheel checksum differs")
+    libs = {"QtWebChannel.pyd", "QtWebEngineCore.pyd", "QtWebEngineWidgets.pyd",
+            "QtPositioning.pyd", "Qt6Positioning.dll", "Qt6WebChannel.dll",
+            "Qt6WebEngineCore.dll", "Qt6WebEngineWidgets.dll", "QtWebEngineProcess.exe"}
+    with ZipFile(wheel) as z:
+        files = {"PySide6/" + n for n in libs}
+        files.update(n for n in z.namelist() if n.startswith(
+            ("PySide6/resources/", "PySide6/translations/qtwebengine_locales/"))
+            and not n.endswith(("/", ".debug.bin")))
+        for name in sorted(files):
+            dst = site / name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(name) as src, dst.open("xb") as out:
+                shutil.copyfileobj(src, out)
+
 
 
 def sha(path):
@@ -74,11 +94,15 @@ def build(args):
         for name, spec in items.items():
             if sha(args.inputs / group / name) != spec["sha256"]:
                 raise ValueError(f"Input hash differs for {group}/{name}")
-    if args.wheel.name != "quant_patchtst-0.4.1rc2-py3-none-any.whl":
+    chart = args.chart_addon is not None
+    version_name = CHART_VERSION if chart else VERSION
+    name_stem = f"quant-workstation-{version_name}-windows-x64"
+    wheel_version = version_name.replace("-rc", "rc")
+    if args.wheel.name != f"quant_patchtst-{wheel_version}-py3-none-any.whl":
         raise ValueError("expected the workstation candidate wheel")
     args.output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as area:
-        stage = Path(area).resolve() / NAME
+        stage = Path(area).resolve() / name_stem
         for folder, group, version, abi in [
             ("runtime", "modern", "3.10.11", "310"), ("dib", "worker", "3.8.5", "38")
         ]:
@@ -98,6 +122,8 @@ def build(args):
                 raise ValueError(f"App-local C++ runtime missing for {folder}")
             if group == "modern":
                 unpack(args.wheel, site)
+                if chart:
+                    add_webengine(args.chart_addon, site)
             (dest / f"python{abi}._pth").write_text(
                 f"python{abi}.zip\n.\nLib/site-packages\nimport site\n", encoding="ascii"
             )
@@ -107,12 +133,20 @@ def build(args):
         shutil.copy2(ROOT / "LICENSE", notices / "PROJECT-LICENSE.txt")
         for path in (args.gpl3, args.lgpl3):
             shutil.copy2(path, notices / path.name)
-        for script in ("qualify_linux.py", "qualify_windows.ps1", "qualify_live.py"):
+        for script in (("qualify_live.py",) if chart else ("qualify_linux.py", "qualify_windows.ps1", "qualify_live.py")):
             shutil.copy2(HERE / script, stage / script)
+        if chart:
+            shutil.copy2(HERE / "qualify_chart.py", stage)
+            shutil.copy2(ROOT / "docs/WINDOWS_CHART.md", stage)
+            shutil.copy2(ROOT / "docs/licenses/WEBENGINE.md", notices)
+            for name in ("NOTICE.txt", "LIGHTWEIGHT-CHARTS-LICENSE.txt"):
+                shutil.copy2(ROOT / "quant_patchtst/workstation/windows/assets" / name, notices / name)
+            lock["qt_addon"] = {args.chart_addon.name: CHART_ADDON_HASH}
         lock["project_wheel"] = {args.wheel.name: sha(args.wheel)}
         lock["model_manifest"] = FINAL_V1_SHA256
         (stage / "runtime-lock.json").write_text(json.dumps(lock, indent=2) + "\n")
         subprocess.run([args.makensis, "-V2", "-DLAUNCHER=" + str(stage / "QuantWorkstation.exe"),
+                        *(["-DENTRY=quant_patchtst.workstation.windows.desktop"] if chart else []),
                         str(HERE / "launcher.nsi")], check=True)
         paths = sorted(stage.rglob("*"))
         owned = Path(area).resolve() / "owned.nsh"
@@ -124,14 +158,14 @@ def build(args):
             f'RMDir "$INSTDIR\\{windows_relative(p)}"' for p in reversed(paths) if p.is_dir()
         ]
         owned.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        installer = args.output.resolve() / (NAME + "-setup.exe")
-        subprocess.run([args.makensis, "-V2", "-DVERSION=" + VERSION,
+        installer = args.output.resolve() / (name_stem + "-setup.exe")
+        subprocess.run([args.makensis, "-V2", "-DVERSION=" + version_name,
                         "-DINSTALLER=" + str(installer), "-DOWNED_FILES=" + str(owned),
                         "-DSTAGE=" + str(stage), str(HERE / "installer.nsi")], check=True)
-        with ZipFile(args.output / (NAME + ".zip"), "x", ZIP_DEFLATED, compresslevel=4) as z:
+        with ZipFile(args.output / (name_stem + ".zip"), "x", ZIP_DEFLATED, compresslevel=4) as z:
             for p in paths:
                 if p.is_file():
-                    z.write(p, f"{NAME}/{p.relative_to(stage).as_posix()}")
+                    z.write(p, f"{name_stem}/{p.relative_to(stage).as_posix()}")
     (args.output / "SHA256SUMS").write_text(
         "".join(f"{sha(p)}  {p.name}\n" for p in sorted(args.output.iterdir()))
     )
@@ -141,5 +175,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("inputs", "wheel", "bundle", "output", "gpl3", "lgpl3"):
         parser.add_argument("--" + key, required=True, type=Path)
+    parser.add_argument("--chart-addon", type=Path, help="Pinned Windows Qt Addons wheel for the chart candidate")
     parser.add_argument("--makensis", default="makensis")
     build(parser.parse_args())

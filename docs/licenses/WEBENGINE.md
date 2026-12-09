@@ -1,0 +1,5 @@
+# Windows chart components
+
+The chart embeds TradingView Lightweight Charts 5.3.0, distributed under Apache License 2.0. The upstream notice and license accompany the application and the chart displays the TradingView attribution. The JavaScript is the standalone production file from the pinned npm distribution. [Upstream source and notice](https://github.com/tradingview/lightweight-charts/tree/v5.3.0)
+
+Qt WebEngine, Qt WebChannel and Qt Positioning are supplied as unmodified, dynamically loaded libraries from Qt for Python 6.8.3. The WebEngine renderer includes Chromium and third-party components under their respective licenses. The matching GPL and LGPL texts are supplied in the notices directory. The corresponding Qt source and Chromium attribution inventory are available from Qt. [Qt 6.8.3 source archives](https://download.qt.io/archive/qt/6.8/6.8.3/submodules/) · [Qt WebEngine third-party software and redistribution](https://doc.qt.io/qt-6.8/qtwebengine-licensing.html) · [Qt for Python license information](https://doc.qt.io/qtforpython-6/licenses.html)

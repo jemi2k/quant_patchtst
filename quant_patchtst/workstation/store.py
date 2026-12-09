@@ -98,7 +98,8 @@ def unpack(text):
 
 
 class Store:
-    def __init__(self, path):
+    def __init__(self, path, assets=ASSETS):
+        self.assets = tuple(assets)
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.directory = path.parent
@@ -307,7 +308,7 @@ class Store:
                             "markPriceUpdate": "@markPrice@1s",
                         }[kind]
                         if (
-                            e["s"] not in ASSETS
+                            e["s"] not in self.assets
                             or envelope.get("stream") != e["s"].lower() + suffix
                         ):
                             raise ValueError("unexpected public stream identity")
@@ -329,7 +330,7 @@ class Store:
                 except (KeyError, ValueError, TypeError) as exc:
                     if feed != "market":
                         raise ValueError("invalid local capture record") from exc
-                    for a in ASSETS:
+                    for a in self.assets:
                         self.pause(a, "unidentified or malformed public frame")
                     self.incident("market", "unidentified or malformed public frame")
                     continue
@@ -341,7 +342,7 @@ class Store:
                     "new_generation",
                 ):
                     asset = e["s"]
-                    if asset not in ASSETS:
+                    if asset not in self.assets:
                         raise ValueError("unexpected contract in tape")
                     if kind == "interruption":
                         self.pause(asset, e["reason"])

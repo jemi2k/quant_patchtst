@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' qrc:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self'">
+<title>Quant PatchTST market chart</title>
+<link rel="stylesheet" href="chart.css">
+</head><body>
+<main id="chart" aria-label="Interactive price chart"></main>
+<div id="inspection" aria-live="off"></div>
+<aside id="detail" hidden><button id="dismiss" aria-label="Close prediction details">×</button><strong>Prediction details</strong><select id="decisions" aria-label="Decision within candle"></select><dl id="fields"></dl></aside>
+<button id="latest" hidden>Latest ↗</button>
+<script src="lightweight-charts.js"></script><script src="qrc:///qtwebchannel/qwebchannel.js"></script><script src="chart.js"></script>
+</body></html>

@@ -1,0 +1,11 @@
+QWidget {background:#101820;color:#dde6ec;font-family:"Segoe UI",sans-serif}
+QLabel#brand {font-size:23px;font-weight:700;letter-spacing:1px}
+QLabel#badge {background:#1d3034;color:#a8d2ca;border:1px solid #344a4d;border-radius:4px;padding:3px 8px}
+QLabel#caption,QLabel#muted {color:#a5b5c4;font-size:12px} QLabel#chartTitle {font-size:17px;font-weight:600}
+QLabel#warning {color:#e8bf80} QLabel#longScore,QLabel#shortScore {font-size:23px;font-weight:600;min-width:72px}
+QLabel#longScore {color:#74ceae} QLabel#shortScore {color:#eb979a}
+QComboBox,QPushButton {background:#1b2732;border:1px solid #364653;border-radius:4px;padding:5px 9px;min-height:19px}
+QComboBox {padding-right:20px} QComboBox QLineEdit {background:transparent;border:0} 
+QPushButton:hover,QComboBox:hover {border-color:#60828c} QPushButton:checked {background:#304752;color:#edf8f8;border-color:#618592}
+QPushButton#action {background:#92dac7;color:#102722;font-weight:700;padding:9px 18px}
+QPushButton:disabled,QComboBox:disabled {color:#8a9aa6} QPushButton#action:disabled {background:#384a50;color:#abb9bc}

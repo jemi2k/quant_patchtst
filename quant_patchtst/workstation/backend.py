@@ -75,17 +75,20 @@ def writer_lock(path):
 
 
 class Service:
-    def __init__(self, root, mode):
+    requires_model_on_start = True
+
+    def __init__(self, root, mode, assets=ASSETS):
+        self.assets = tuple(assets)
         self.mode = mode
         self.root = Path(root).resolve() / mode
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.lock = writer_lock(self.root / "writer.lock")
         self.path = self.root / "workstation.sqlite3"
-        self.s = Store(self.path)
+        self.s = Store(self.path, self.assets)
         self.pool = ThreadPoolExecutor(1, thread_name_prefix="dib-inference")
         self.proc = None
         self.loop = asyncio.get_running_loop()
-        self.feed = Binance(self.s)
+        self.feed = Binance(self.s, self.assets)
         self.source = None
         self.compute = None
         self.error = None
@@ -115,7 +118,7 @@ class Service:
         self.s.capture(
             [
                 ("control", now(), wire(dict(e="interruption", s=a, reason=reason)))
-                for a in ASSETS
+                for a in self.assets
             ]
         )
         while self.s.drain():
@@ -180,7 +183,7 @@ class Service:
             raise ValueError(self.error)
         if self.source and not self.source.done():
             return
-        if not self.s.setting("model"):
+        if self.requires_model_on_start and not self.s.setting("model"):
             raise ValueError("Select a model first")
 
         async def reader():
@@ -214,7 +217,7 @@ class Service:
         db = self.s.db
         markets = []
         current = None
-        for a in ASSETS:
+        for a in self.assets:
             r = self.s.current(a)
             market = dict(
                 asset=a,
@@ -357,7 +360,7 @@ class Service:
         elif op == "stop":
             await self.stop()
         elif op == "new_generation":
-            if self.mode != "live" or m["asset"] not in ASSETS:
+            if self.mode != "live" or m["asset"] not in self.assets:
                 raise ValueError("invalid live instrument")
             self.s.capture(
                 [("control", now(), wire(dict(e="new_generation", s=m["asset"])))]
@@ -383,12 +386,12 @@ class Service:
         self.lock.close()
 
 
-async def serve(root, mode):
+async def serve(root, mode, factory=Service):
     def send(msg):
         sys.stdout.buffer.write(frame(msg))
         sys.stdout.buffer.flush()
 
-    service = Service(root, mode)
+    service = factory(root, mode)
     try:
         await service.initialize()
         send(dict(type="ready", mode=mode, model=service.s.setting("model")))

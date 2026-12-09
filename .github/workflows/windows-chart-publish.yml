@@ -1,0 +1,55 @@
+name: Package and publish Windows chart candidate
+on:
+  push:
+    tags: ['workstation-v0.5.0-rc1']
+permissions:
+  contents: read
+concurrency:
+  group: windows-chart-release-0.5.0-rc1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install packaging tools
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get install -y nsis python3-venv
+          python3 -m venv "$RUNNER_TEMP/packenv"
+          "$RUNNER_TEMP/packenv/bin/pip" install setuptools==79.0.1 wheel numpy safetensors
+          "$RUNNER_TEMP/packenv/bin/pip" install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Assemble the standalone installer and portable archive
+        env:
+          PYTHONPATH: .
+        run: |
+          set -euo pipefail
+          py="$RUNNER_TEMP/packenv/bin/python"
+          inputs="$RUNNER_TEMP/windows-inputs"
+          "$py" packaging/workstation/chart_inputs.py "$inputs"
+          "$py" packaging/workstation/build_chart_wheel.py "$RUNNER_TEMP/wheel"
+          "$py" packaging/workstation/build_windows.py \
+            --inputs "$inputs" --wheel "$RUNNER_TEMP/wheel/quant_patchtst-0.5.0rc1-py3-none-any.whl" \
+            --chart-addon "$inputs/PySide6_Addons-6.8.3-cp39-abi3-win_amd64.whl" \
+            --bundle "$inputs/final-v1" --output "$RUNNER_TEMP/release" \
+            --gpl3 /usr/share/common-licenses/GPL-3 --lgpl3 /usr/share/common-licenses/LGPL-3
+      - name: Publish the two downloads as a new pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test "$TAG" = workstation-v0.5.0-rc1
+          d="$RUNNER_TEMP/release"
+          # Stage both assets before making the new release visible.
+          gh release create "$TAG" --verify-tag --draft --prerelease --latest=false \
+            --title 'Quant PatchTST 0.5.0-rc1 · Windows x64 chart workstation' \
+            --notes-file packaging/release/WINDOWS-0.5.0-rc1.md \
+            "$d/"*-setup.exe "$d/"*.zip "$d/SHA256SUMS"
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
