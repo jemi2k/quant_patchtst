@@ -72,6 +72,19 @@ On Fixed 5k the shared model led on all seven paths for both tasks, winning 27 o
 
 One seed was used; folds and paths reuse decisions. Classification performance alone does not establish net trading profitability. [Model design](docs/MODEL_CONTRACT.md) · [Label contract](docs/LABEL_CONTRACT.md) · [CPCV](docs/CPCV.md)
 
+#### ETHUSDT directional prediction with Fixed 1k DIBs
+
+This ETHUSDT-only experiment uses gradient boosting to predict the direction of the first future DIB close that differs from the current close. The seven-market benchmark above uses a shared dual-head PatchTST to predict separate Long and Short barrier outcomes.
+
+Dollar Imbalance Bars group trades by signed dollar flow, so the time between closes varies with market activity. Fixed 1k sets the expected trade count used to compute the threshold to 1,000. The model uses return signs and magnitudes derived from the latest 96 completed DIB closes. The last-sign baseline favors the direction of the most recent bar return.
+
+| Model | Mean AP | Directional accuracy |
+|---|---:|---:|
+| Last sign | 0.6506 | 69.54% |
+| Gradient boosting | 0.7509 | 69.95% |
+
+Scores give equal weight to the July, August and September 2024 forward test months, covering 994,222 decisions. Mean AP averages ranking performance for up and down moves. Directional accuracy is the share of correct up/down calls. Boosting improved mean AP by **0.1003** and accuracy by **0.41 percentage points** on this sample.
+
 ### Troubleshooting
 
 - **Bundle or checksum error:** extract the full model archive, keep the manifest alongside its tensor files, and compare the download against the release SHA-256.
