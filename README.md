@@ -14,6 +14,8 @@ Quant PatchTST turns ordered futures trades into Dollar Imbalance Bars, trains L
 | [Windows workstation 0.4.1-rc2](https://github.com/jemi2k/quant_patchtst/releases/tag/workstation-v0.4.1-rc2) · pre-release | Unsigned per-user installer and portable ZIP, both with CPU runtimes and 15 models. | Installer and portable replay tested on Windows Server 2025 x64. Clean Windows 11 x64 client acceptance is pending. |
 
 The [Releases page](https://github.com/jemi2k/quant_patchtst/releases) lists available downloads. Match the product and version, then verify the downloaded files against that release’s `SHA256SUMS`. The workstation includes its own interpreters and models. Install the library separately for Python development. Source and official weights have an MIT license. The historical research dataset is stored separately.
+<img width="959" height="539" alt="linkedin post" src="https://github.com/user-attachments/assets/de8de093-4f72-4aaa-a2e6-f451941d2099" />
+
 
 ### Run a pretrained model
 
